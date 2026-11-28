@@ -31,8 +31,8 @@ def main() -> int:
     pattern = re.compile(args.pattern, re.MULTILINE)
     in_code: dict[str, Path] = {}
     for path in sorted(Path(args.tests).rglob(args.glob)):
-        for name in pattern.findall(path.read_text(encoding="utf-8")):
-            in_code.setdefault(name, path)
+        for match in pattern.finditer(path.read_text(encoding="utf-8")):
+            in_code.setdefault(match.group(1), path)
 
     name = re.compile(args.name)
     text = Path(args.map).read_text(encoding="utf-8")

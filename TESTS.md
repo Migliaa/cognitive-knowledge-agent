@@ -97,7 +97,8 @@ Building sessions: `test_sessions_are_per_page_by_default`, `test_grouped_sites`
 Invalid parameters, in all three test files that define it: `test_rejects_negative_values`.
 
 Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is_tracked`,
-`test_subpackage_is_importable`, `test_map_names_every_test`.
+`test_subpackage_is_importable`, `test_map_names_every_test`,
+`test_map_check_reads_first_capture_group`.
 
 ## Not covered
 
