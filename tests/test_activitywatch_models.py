@@ -55,13 +55,13 @@ def test_models_normalise_to_utc() -> None:
     expected = datetime(2026, 3, 2, 9, 0, tzinfo=UTC)
     checked = 0
     for model in build_models():
-        for name in ("created", "last_updated", "timestamp", "start"):
+        for name in ("created", "last_updated", "timestamp", "start", "end"):
             value = getattr(model, name, None)
             if value is not None:
-                assert value == expected
+                assert value == (expected + SECOND if name == "end" else expected)
                 assert value.utcoffset() == timedelta(0)
                 checked += 1
-    assert checked == 6
+    assert checked == 10
 
 
 def test_model_repr_hides_recorded_values() -> None:
