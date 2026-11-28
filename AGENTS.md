@@ -14,6 +14,8 @@ check fails, fix the cause; never route around it.
 
 - `src/cognitive_agent/{ingestion,processing,agent}/` application code
 - `tests/` pytest suite
+- `TESTS.md` map from properties to tests, kept in step by `scripts/check_tests_map.py`, which the
+  test suite runs
 - `evals/` evaluation suite, created in M4; the PR that creates it adds it to the mypy config
 - `specs/` constitution (`mission.md`, `tech-stack.md`, `roadmap.md`) and `specs/features/<name>/`
 - `docs/adr/` architecture decision records

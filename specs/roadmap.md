@@ -7,7 +7,7 @@ Milestone names are independent of GitHub issue and pull request numbers.
 
 | Milestone | Scope | Location |
 |---|---|---|
-| M1 | Deterministic client for the local ActivityWatch API, with session aggregation (issue #1) | `src/cognitive_agent/ingestion/` |
+| M1 | Deterministic client for the local ActivityWatch API, with session aggregation and identification of browser sites through `aw-watcher-web` (issue #1) | `src/cognitive_agent/ingestion/` |
 | M2 | Content ingestion from `inbox/` and Notion, cleaning and hash deduplication; Qdrant index of the curated Markdown notes, with index rebuild | `ingestion/`, `processing/` |
 | M3 | Curator agent on Azure AI Foundry SDK with RAG tool calling (create, update, discard) and CLI approval | `src/cognitive_agent/agent/` |
 | M4 | Evaluation suite of 20 to 25 synthetic edge cases | `evals/` |
