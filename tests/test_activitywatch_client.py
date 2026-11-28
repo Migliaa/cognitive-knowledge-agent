@@ -319,6 +319,17 @@ def test_unencodable_bucket_id_stays_one_request() -> None:
     assert len(server.requests) == 2
 
 
+def test_oversized_bucket_id_raises_domain_error() -> None:
+    bucket_id = f"aw-watcher-window_{MARKER}{'x' * 100_000}"
+    with (
+        connect(Server(listing(bucket(bucket_id)))) as client,
+        pytest.raises(ActivityWatchResponseError) as caught,
+    ):
+        client.fetch_events(START, END)
+    assert MARKER not in "".join(traceback.format_exception(caught.value))
+    assert caught.value.__context__ is None
+
+
 def test_timestamps_are_normalised_to_utc() -> None:
     record = window_record() | {"timestamp": "2026-03-02T11:05:00+02:00"}
     buckets = listing(

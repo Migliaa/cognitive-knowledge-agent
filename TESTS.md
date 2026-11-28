@@ -57,6 +57,7 @@ a green run does not show that a real server answers that way or that the assign
 - `test_invalid_responses_raise` — error status, broken or deeply nested JSON *(edge)*
 - `test_unexpected_response_shapes_raise` — valid JSON of the wrong shape *(edge)*
 - `test_invalid_window_bucket_raises` — a malformed window bucket *(edge)*
+- `test_oversized_bucket_id_raises_domain_error` — an id too long for a request, not quoted *(edge)*
 - `test_missing_window_bucket_raises` — no matching window bucket *(edge)*
 - `test_failed_requests_are_not_retried` — one attempt per failing request *(edge)*
 - `test_invalid_events_are_skipped_and_counted` — bad events are counted, good ones kept *(edge)*

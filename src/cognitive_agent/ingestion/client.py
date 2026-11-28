@@ -267,4 +267,6 @@ class ActivityWatchClient:
             failure = ActivityWatchUnavailableError("ActivityWatch is not reachable")
         except (ValueError, RecursionError):
             failure = ActivityWatchResponseError("ActivityWatch returned invalid JSON")
+        except httpx.InvalidURL:
+            failure = ActivityWatchResponseError("ActivityWatch returned an unusable bucket id")
         raise failure
