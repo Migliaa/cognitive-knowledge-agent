@@ -65,7 +65,8 @@ content.
   non-empty title, the window title equals that title or starts with it followed by ` - `, and the
   two closed intervals are at most `tolerance` (default 5 s) apart.
 - **R21** Among candidates, only those with the longest title count. If they name one domain, the
-  window event receives it. If they name several, it stays without a domain.
+  window event receives it. If they name several, it is returned without a domain, even if the
+  input event already had one.
 - **R22** A browser event with no candidate receives the domain of a directly adjacent browser
   event with the identical title that got one through R21, if the gap between them is at most
   `tolerance`. If the neighbours on both sides give different domains, it receives none. A domain
