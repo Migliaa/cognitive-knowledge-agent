@@ -12,7 +12,7 @@ a green run does not show that a real server answers that way or that the assign
 
 - `test_accepts_loopback_urls` — the three local host names are accepted *(edge)*
 - `test_rejects_non_loopback_urls` — other hosts, `https` and user info are refused before any request *(edge)*
-- `test_ignores_environment_proxies` — proxy variables have no effect
+- `test_ignores_environment_proxies` — the HTTP client is set to ignore proxy variables
 - `test_does_not_follow_redirects` — a redirect is an error after one request *(edge)*
 - `test_events_request_shape` — a bucket id cannot change the request path *(edge)*
 
