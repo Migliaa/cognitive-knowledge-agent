@@ -35,10 +35,11 @@ content.
   matching buckets; with none, the result is empty and no error is raised.
 - **R12** An invalid event is skipped and counted in `invalid_events`, which covers the whole
   response. An event is invalid if it is not an object, its timestamp is missing, unparsable or
-  naive, or its duration is missing, negative or non-finite; a window event also if `app` or
-  `title` is missing or not a string; a web event also if `url` or `title` is missing or not a
-  string, or `incognito` is missing or not a boolean. Unknown extra fields are ignored. A non-empty
-  response with no valid event raises `ActivityWatchResponseError`.
+  naive, or its duration is missing, negative or non-finite, or its UTC timestamp or its end
+  cannot be represented; a window event also if `app` or `title` is missing or not a string; a web
+  event also if `url` or `title` is missing or not a string, or `incognito` is missing or not a
+  boolean. Unknown extra fields are ignored. A non-empty response with no valid event raises
+  `ActivityWatchResponseError`.
 
 ## Failures
 
