@@ -169,6 +169,14 @@ def test_given_domain_is_not_passed_on() -> None:
     assert domains(result) == ["given.test", None]
 
 
+def test_ambiguous_match_drops_given_domain() -> None:
+    given = window(0, 10, "Docs").model_copy(update={"domain": "a.test"})
+    web_events = [web(0, 10, "Docs", domain="a.test"), web(0, 10, "Docs", domain="b.test")]
+    result = attribute_sites([given], web_events)
+    assert domains(result) == [None]
+    assert result.unmatched_duration == timedelta(seconds=10)
+
+
 def test_unmatched_duration() -> None:
     events = [window(0, 10, "Docs"), window(20, 7, "Unknown"), window(30, 50, "x", app="a.exe")]
     assert attribute_sites(events, [web(0, 10, "Docs")]).unmatched_duration == timedelta(seconds=7)

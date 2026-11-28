@@ -41,6 +41,7 @@ a green run does not show that a real server answers that way or that the assign
 ### P6 — When the site is ambiguous, the event gets none
 
 - `test_ambiguous_sites_give_no_domain` — same title on two sites *(edge)*
+- `test_ambiguous_match_drops_given_domain` — a site the event already had is removed too *(edge)*
 - `test_domain_inheritance_limits` — neighbours that disagree, are far or different pass no site *(edge)*
 - `test_given_domain_is_not_passed_on` — only a site found by a match passes to a neighbour *(edge)*
 

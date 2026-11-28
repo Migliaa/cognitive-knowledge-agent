@@ -36,10 +36,9 @@ def attribute_sites(
         if event.app != browser_app:
             attributed.append(event)
             continue
-        domain = direct[index]
-        if candidates[index] == set():
-            domain = _neighbour_domain(index, ordered, direct, tolerance)
-        if domain is not None:
+        matched = bool(candidates[index])
+        domain = direct[index] if matched else _neighbour_domain(index, ordered, direct, tolerance)
+        if matched or domain is not None:
             event = event.model_copy(update={"domain": domain})
         if event.domain is None:
             unmatched += event.duration
