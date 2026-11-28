@@ -134,7 +134,7 @@ def _clip(event: WindowEvent, start: datetime, end: datetime) -> WindowEvent | N
 def _require_range(start: datetime, end: datetime) -> None:
     if start.utcoffset() is None or end.utcoffset() is None:
         raise ValueError("start and end must be timezone-aware")
-    if start >= end:
+    if start.astimezone(UTC) >= end.astimezone(UTC):
         raise ValueError("start must be before end")
 
 

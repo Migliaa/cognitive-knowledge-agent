@@ -2,7 +2,7 @@ import json
 import socket
 import traceback
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from typing import NoReturn
 from urllib.parse import unquote
 
@@ -289,6 +289,37 @@ def test_missing_window_bucket_raises(buckets: object, bucket_id: str | None) ->
 )
 def test_rejects_invalid_range(method: str, start: datetime, end: datetime) -> None:
     server = Server()
+    with connect(server) as client, pytest.raises(ValueError, match="start"):
+        getattr(client, method)(start, end)
+    assert server.requests == []
+
+
+class RepeatedHour(tzinfo):
+    def utcoffset(self, value: datetime | None) -> timedelta:
+        return timedelta(hours=1 if value is not None and value.fold else 2)
+
+    def dst(self, value: datetime | None) -> timedelta:
+        return self.utcoffset(value) - timedelta(hours=1)
+
+    def tzname(self, value: datetime | None) -> str:
+        return "repeated"
+
+
+REPEATED = datetime(2026, 3, 2, 2, 0, tzinfo=RepeatedHour())
+
+
+@pytest.mark.parametrize("method", ["fetch_events", "fetch_web_events"])
+def test_accepts_range_across_repeated_hour(method: str) -> None:
+    server = Server()
+    with connect(server) as client:
+        getattr(client, method)(REPEATED, REPEATED.replace(fold=1))
+    assert server.requests
+
+
+@pytest.mark.parametrize("method", ["fetch_events", "fetch_web_events"])
+def test_rejects_range_reversed_by_repeated_hour(method: str) -> None:
+    server = Server()
+    start, end = REPEATED.replace(minute=10, fold=1), REPEATED.replace(minute=50)
     with connect(server) as client, pytest.raises(ValueError, match="start"):
         getattr(client, method)(start, end)
     assert server.requests == []

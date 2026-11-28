@@ -79,6 +79,7 @@ a green run does not show that a real server answers that way or that the assign
 ## Other checks
 
 Reading events: `test_selects_most_recent_window_bucket`, `test_bucket_id_override_wins`, `test_rejects_invalid_range`,
+`test_accepts_range_across_repeated_hour`, `test_rejects_range_reversed_by_repeated_hour`,
 `test_timestamps_are_normalised_to_utc`, `test_models_normalise_to_utc`,
 `test_clips_and_sorts_events`, `test_empty_response`, `test_reads_all_web_buckets_of_browser`,
 `test_custom_browser_and_margin`, `test_no_web_bucket`.
