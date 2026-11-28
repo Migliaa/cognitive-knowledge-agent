@@ -64,6 +64,17 @@ a green run does not show that a real server answers that way or that the assign
 - `test_only_invalid_events_raises` — a response with no usable event is an error *(edge)*
 - `test_extra_fields_are_ignored` — unknown fields do no harm
 
+### P9 — Activity that is too short is discarded, and one resumed within ten minutes stays in one session
+
+- `test_noise_threshold_boundary` — a fragment just under 5 seconds is removed *(edge)*
+- `test_min_visit_boundary` — a visit just under 20 seconds is removed *(edge)*
+- `test_segment_gap_boundary` — how far apart two pieces can be and still count as one *(edge)*
+- `test_fragmented_activity_survives` — many one-second events add up to a kept visit *(edge)*
+- `test_longer_interruption_splits_visit` — two short stays around a longer break are both lost *(edge)*
+- `test_max_gap_boundary` — ten minutes joins, longer splits *(edge)*
+- `test_short_visit_does_not_restart_interval` — a discarded return does not extend the ten minutes *(edge)*
+- `test_session_ends_at_last_kept_visit` — time spent elsewhere does not lengthen a session
+
 ## Other checks
 
 Reading events: `test_selects_most_recent_window_bucket`, `test_bucket_id_override_wins`, `test_rejects_invalid_range`,
@@ -77,11 +88,7 @@ Assigning sites: `test_only_browser_events_receive_a_domain`, `test_candidate_ru
 `test_unmatched_duration`, `test_custom_browser_app`.
 
 Building sessions: `test_sessions_are_per_page_by_default`, `test_grouped_sites`,
-`test_most_specific_group_wins`, `test_fragmented_activity_survives`,
-`test_noise_threshold_boundary`, `test_segment_gap_boundary`,
-`test_longer_interruption_splits_visit`, `test_min_visit_boundary`,
-`test_grouping_applies_before_thresholds`, `test_short_visit_does_not_restart_interval`,
-`test_max_gap_boundary`, `test_session_ends_at_last_kept_visit`, `test_page_times`,
+`test_most_specific_group_wins`, `test_grouping_applies_before_thresholds`, `test_page_times`,
 `test_pages_cover_every_kept_visit`.
 
 Invalid parameters, in all three test files that define it: `test_rejects_negative_values`.
