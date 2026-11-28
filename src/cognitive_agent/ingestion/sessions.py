@@ -85,24 +85,28 @@ def _as_block(event: WindowEvent, groups: set[str]) -> Block:
 
 
 def _merge_neighbours(blocks: list[Block], max_distance: timedelta) -> list[Block]:
-    merged: list[Block] = []
+    runs: list[list[Block]] = []
     for block in blocks:
-        previous = merged[-1] if merged else None
+        previous = runs[-1][-1] if runs else None
         if (
             previous is not None
             and previous.key == block.key
             and block.start - previous.end <= max_distance
         ):
-            merged[-1] = Block(
-                key=previous.key,
-                start=previous.start,
-                end=block.end,
-                active=previous.active + block.active,
-                pages=_add_pages([previous, block]),
-            )
+            runs[-1].append(block)
         else:
-            merged.append(block)
-    return merged
+            runs.append([block])
+    return [_combine(run) for run in runs]
+
+
+def _combine(run: list[Block]) -> Block:
+    return Block(
+        key=run[0].key,
+        start=run[0].start,
+        end=run[-1].end,
+        active=sum((block.active for block in run), timedelta(0)),
+        pages=_add_pages(run),
+    )
 
 
 def _add_pages(blocks: list[Block]) -> dict[str, timedelta]:
