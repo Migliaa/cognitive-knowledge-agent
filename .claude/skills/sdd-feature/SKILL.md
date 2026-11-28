@@ -33,5 +33,11 @@ Produce a three-file feature spec. Write no application code.
 ## Rules
 
 - Prose stays minimal; every line must change what gets built or tested.
+- Aim for 5–12 requirements per feature spec; group trivial details, such as defaults, parameter
+  validation and variants of one failure, into one requirement, whose validation row names a check
+  for each grouped behavior.
+- If a second subsystem emerges, or more than 12 requirements remain after grouping, stop and
+  propose a separate Issue for the extra scope. Continue once the user has decided the split; if
+  it divides a roadmap milestone, update `specs/roadmap.md` first.
 - Requirements and validation must map one-to-one.
 - Never create files under `src/` or `tests/` in this skill.
