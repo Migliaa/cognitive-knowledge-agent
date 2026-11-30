@@ -1,0 +1,345 @@
+import hashlib
+import logging
+import os
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from cognitive_agent.ingestion.inbox import InboxNotFoundError, SkipReason
+from cognitive_agent.processing.models import InboxResult, InboxText
+from cognitive_agent.processing.texts import prepare_inbox
+
+pytestmark = pytest.mark.usefixtures("refuse_network")
+
+MARKER = "-".join(["zz", "private", "content"])
+MODIFIED = datetime(2026, 3, 2, 9, 30, tzinfo=UTC)
+
+
+@pytest.fixture
+def inbox(tmp_path: Path) -> Path:
+    root = tmp_path / "inbox"
+    root.mkdir()
+    return root
+
+
+def write(root: Path, name: str, content: str | bytes = "Some text.") -> Path:
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content.encode() if isinstance(content, str) else content)
+    os.utime(path, (MODIFIED.timestamp(), MODIFIED.timestamp()))
+    return path
+
+
+def reasons(result: InboxResult) -> dict[str, SkipReason]:
+    return {skipped.path: skipped.reason for skipped in result.skipped}
+
+
+def read_files(result: InboxResult) -> list[str]:
+    return [name for text in result.texts for name in text.files]
+
+
+def only_text(result: InboxResult) -> InboxText:
+    assert len(result.texts) == 1, reasons(result)
+    return result.texts[0]
+
+
+def make_directory_link(link: Path, target: Path) -> None:
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def test_selects_supported_files(inbox: Path) -> None:
+    write(inbox, "a.md", "First.")
+    write(inbox, "B.TXT", "Second.")
+    write(inbox, "nested/deeper/c.Md", "Third.")
+    write(inbox, "paper.pdf", "Fourth.")
+    write(inbox, "no-extension", "Fifth.")
+
+    result = prepare_inbox(inbox)
+
+    assert read_files(result) == ["B.TXT", "a.md", "nested/deeper/c.Md"]
+    assert reasons(result) == {
+        "no-extension": SkipReason.UNSUPPORTED,
+        "paper.pdf": SkipReason.UNSUPPORTED,
+    }
+
+
+def test_skips_hidden_entries(inbox: Path) -> None:
+    write(inbox, "visible.md")
+    write(inbox, ".draft.md", "Hidden file.")
+    write(inbox, ".private/note.md", "Inside a hidden folder.")
+    write(inbox, "nested/.cache/note.md", "Inside a nested hidden folder.")
+
+    result = prepare_inbox(inbox)
+
+    assert read_files(result) == ["visible.md"]
+    assert reasons(result) == {
+        ".draft.md": SkipReason.HIDDEN,
+        ".private": SkipReason.HIDDEN,
+        "nested/.cache": SkipReason.HIDDEN,
+    }
+
+
+def test_skips_links(inbox: Path, tmp_path: Path) -> None:
+    outside = write(tmp_path, "outside/secret.md", MARKER).parent
+    write(inbox, "kept.md")
+    (inbox / "file-link.md").symlink_to(outside / "secret.md")
+    make_directory_link(inbox / "folder-link", outside)
+
+    result = prepare_inbox(inbox)
+
+    assert read_files(result) == ["kept.md"]
+    assert reasons(result) == {"file-link.md": SkipReason.LINK, "folder-link": SkipReason.LINK}
+    assert all(MARKER not in text.body for text in result.texts)
+
+
+@pytest.mark.parametrize("kind", ["absent", "file"])
+def test_missing_root_raises(tmp_path: Path, kind: str) -> None:
+    root = tmp_path / "inbox"
+    if kind == "file":
+        root.write_text("not a folder", encoding="utf-8")
+
+    with pytest.raises(InboxNotFoundError):
+        prepare_inbox(root)
+
+
+@pytest.fixture
+def unopenable(monkeypatch: pytest.MonkeyPatch) -> str:
+    name = "locked.md"
+    original = Path.read_bytes
+
+    def read_bytes(path: Path) -> bytes:
+        if path.name == name:
+            raise PermissionError("denied")
+        return original(path)
+
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+    return name
+
+
+def test_decoding_failures_are_skipped(inbox: Path, unopenable: str) -> None:
+    write(inbox, "a.md", "\ufeffWith a byte order mark.")
+    write(inbox, "b.md", "perch\u00e9".encode("latin-1"))
+    write(inbox, unopenable, "Cannot be opened.")
+    write(inbox, "z.md", "After the failures.")
+
+    result = prepare_inbox(inbox)
+
+    assert [text.body for text in result.texts] == [
+        "With a byte order mark.",
+        "After the failures.",
+    ]
+    assert reasons(result) == {"b.md": SkipReason.NOT_UTF8, unopenable: SkipReason.UNREADABLE}
+
+
+def test_unlistable_folder_is_skipped(inbox: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    write(inbox, "closed/note.md", "Behind a closed folder.")
+    write(inbox, "z.md", "After the folder.")
+    original = os.scandir
+
+    def scandir(path: Path) -> object:
+        if Path(path).name == "closed":
+            raise PermissionError("denied")
+        return original(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+
+    result = prepare_inbox(inbox)
+
+    assert read_files(result) == ["z.md"]
+    assert reasons(result) == {"closed": SkipReason.UNREADABLE}
+
+
+def test_every_file_is_listed_exactly_once(inbox: Path) -> None:
+    contents: dict[str, str | bytes] = {
+        "a.md": "Same.",
+        "b.md": "Same.",
+        "c.txt": "Other.",
+        "d.pdf": "Format.",
+        "e.md": "   \n",
+        "f.md": "---\nunknown: 1\n---\nText.",
+        "g.md": b"\xff\xfe",
+        ".h.md": "Hidden.",
+    }
+    for name, content in contents.items():
+        write(inbox, name, content)
+
+    result = prepare_inbox(inbox)
+
+    assert sorted(read_files(result) + list(reasons(result))) == sorted(contents)
+    assert len(read_files(result)) + len(result.skipped) == len(contents)
+
+
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        ("2026-11-30", datetime(2026, 11, 30, tzinfo=UTC)),
+        ("2026-11-30T10:15:00+02:00", datetime(2026, 11, 30, 8, 15, tzinfo=UTC)),
+        ("2026-11-30T10:15:00Z", datetime(2026, 11, 30, 10, 15, tzinfo=UTC)),
+    ],
+)
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_header_is_parsed(inbox: Path, written: str, expected: datetime, newline: str) -> None:
+    lines = [
+        "---",
+        "source: https://example.com/a: b",
+        "",
+        f"date: {written}",
+        "title: Gradient descent",
+        "---",
+        "# Heading",
+        "Body.",
+    ]
+    write(inbox, "note.txt", "\ufeff" + newline.join(lines))
+
+    text = only_text(prepare_inbox(inbox))
+
+    assert text.source == "https://example.com/a: b"
+    assert text.date == expected
+    assert text.date.utcoffset() == expected.utcoffset()
+    assert text.title == "Gradient descent"
+    assert text.body == "# Heading\nBody."
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        "title: Never closed",
+        "author: Someone\n---",
+        "title: One\ntitle: Two\n---",
+        "title: \n---",
+        "title:\n---",
+        "title:Missing space\n---",
+        "just words\n---",
+        "date: 2026-13-01\n---",
+        "date: yesterday\n---",
+        "date: 2026-11-30T10:15:00\n---",
+        "date: 2026-11-30x10:15:00+00:00\n---",
+        "date: 0001-01-01T00:00:00+14:00\n---",
+    ],
+)
+def test_malformed_headers_are_skipped(inbox: Path, header: str) -> None:
+    write(inbox, "bad.md", f"---\n{header}\nBody.")
+    write(inbox, "good.md", "Body of the good file.")
+
+    result = prepare_inbox(inbox)
+
+    assert read_files(result) == ["good.md"]
+    assert reasons(result) == {"bad.md": SkipReason.MALFORMED_HEADER}
+
+
+def test_header_fallbacks(inbox: Path) -> None:
+    write(inbox, "a/plain.md", "```\n# not a title\n```\n\n## Real title ##\n\nBody.")
+    write(inbox, "b/no heading.txt", "#hashtag, then text.")
+    write(inbox, "c/partial.md", "---\nsource: a book\n---\n#\n\n# From the body")
+    write(inbox, "d/titled.md", "---\ntitle: From the header\ndate: 2025-01-02\n---\nText.")
+
+    plain, unheaded, partial, titled = prepare_inbox(inbox).texts
+
+    assert (plain.source, plain.date, plain.title) == ("a/plain.md", MODIFIED, "Real title")
+    assert (unheaded.source, unheaded.title) == ("b/no heading.txt", "no heading")
+    assert (partial.source, partial.date, partial.title) == ("a book", MODIFIED, "From the body")
+    assert (titled.source, titled.title) == ("d/titled.md", "From the header")
+    assert titled.date == datetime(2025, 1, 2, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "",
+        "  \n\t\n\n",
+        "\ufeff\u200b\u200c\u200d\u2060\ufeff",
+        "---\ntitle: Only a header\n---\n\n",
+    ],
+)
+def test_empty_after_cleaning_is_skipped(inbox: Path, content: str) -> None:
+    write(inbox, "empty.md", content)
+
+    result = prepare_inbox(inbox)
+
+    assert result.texts == ()
+    assert reasons(result) == {"empty.md": SkipReason.EMPTY}
+
+
+def test_identical_texts_are_merged(inbox: Path) -> None:
+    write(inbox, "c.md", "A different text.")
+    write(inbox, "b/copy.txt", "---\ntitle: Second\n---\nShared text.  \r\n\r\n\r\n")
+    write(inbox, "a.md", "---\ntitle: First\nsource: origin\n---\n\nShared text.")
+    write(inbox, "d.md", "Shared text.")
+
+    result = prepare_inbox(inbox)
+
+    shared, different = result.texts
+    assert shared.id == hashlib.sha256(b"Shared text.").hexdigest()
+    assert (shared.title, shared.source) == ("First", "origin")
+    assert shared.files == ("a.md", "b/copy.txt", "d.md")
+    assert different.files == ("c.md",)
+    assert result.duplicates == 2
+
+
+def test_result_is_repeatable(inbox: Path) -> None:
+    write(inbox, "b.md", "# Two\n\nSecond.")
+    write(inbox, "a.md", "First.")
+    write(inbox, "skip.pdf")
+
+    assert prepare_inbox(inbox) == prepare_inbox(inbox)
+
+
+def snapshot(directory: Path) -> dict[str, tuple[int, bytes | None]]:
+    return {
+        path.relative_to(directory).as_posix(): (
+            path.stat().st_mtime_ns,
+            path.read_bytes() if path.is_file() else None,
+        )
+        for path in directory.rglob("*")
+    }
+
+
+def test_inbox_is_unchanged(inbox: Path, tmp_path: Path) -> None:
+    write(inbox, "read.md", "Trailing spaces.   \r\n\r\n\r\n\u200b")
+    write(inbox, "nested/long.md", "A sentence. " * 1000)
+    write(inbox, "empty.md", "")
+    write(inbox, "bad.md", "---\nnever closed")
+    write(inbox, "binary.pdf", b"\x00\xff")
+    before = snapshot(tmp_path)
+
+    prepare_inbox(inbox, max_section_chars=1000)
+
+    assert snapshot(tmp_path) == before
+
+
+def test_errors_do_not_quote_content(inbox: Path, tmp_path: Path) -> None:
+    write(inbox, "read.md", f"---\nsource: {MARKER}\n---\n# {MARKER}\n\n" + f"{MARKER}. " * 200)
+    write(inbox, "bad.md", f"---\ndate: {MARKER}\n---\n{MARKER}")
+    write(inbox, "latin.md", MARKER.encode() + b"\xff")
+    write(inbox, "other.pdf", MARKER)
+
+    result = prepare_inbox(inbox, max_section_chars=1000)
+
+    text = result.texts[0]
+    shown = [result, text, *text.sections, *result.skipped]
+    assert all(MARKER not in repr(item) and MARKER not in str(item) for item in shown)
+    assert MARKER in text.sections[1].text
+    with pytest.raises(ValueError) as small:
+        prepare_inbox(inbox, max_section_chars=999)
+    with pytest.raises(InboxNotFoundError) as missing:
+        prepare_inbox(tmp_path / "absent")
+    assert MARKER not in str(small.value) + str(missing.value)
+
+
+def test_no_logs_are_written(inbox: Path, caplog: pytest.LogCaptureFixture) -> None:
+    write(inbox, "read.md", MARKER)
+    write(inbox, "bad.md", f"---\n{MARKER}")
+    write(inbox, "latin.md", b"\xff")
+    caplog.set_level(logging.DEBUG)
+
+    prepare_inbox(inbox)
+
+    assert [record for record in caplog.records if record.name.startswith("cognitive_agent")] == []
+    assert MARKER not in caplog.text

@@ -1,0 +1,27 @@
+from pydantic import Field
+
+from cognitive_agent.ingestion.inbox import SkippedFile
+from cognitive_agent.ingestion.models import FrozenModel, UtcDatetime
+
+
+class Section(FrozenModel):
+    index: int
+    heading_path: tuple[str, ...] = Field(repr=False)
+    text: str = Field(repr=False)
+    context: str | None = Field(repr=False)
+
+
+class InboxText(FrozenModel):
+    id: str
+    source: str = Field(repr=False)
+    date: UtcDatetime
+    title: str = Field(repr=False)
+    files: tuple[str, ...]
+    body: str = Field(repr=False)
+    sections: tuple[Section, ...]
+
+
+class InboxResult(FrozenModel):
+    texts: tuple[InboxText, ...]
+    skipped: tuple[SkippedFile, ...]
+    duplicates: int

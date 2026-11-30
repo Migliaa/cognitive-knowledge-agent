@@ -3,8 +3,9 @@
 Run: `.venv/Scripts/pytest -x -q` · In CI: not yet, the repository has no workflow ·
 Map check: `python scripts/check_tests_map.py`
 
-The ActivityWatch tests use invented data and replace the local server with fixed HTTP replies, so
-a green run does not show that a real server answers that way or that the assigned sites are right.
+All tests use invented data. The ActivityWatch tests replace the local server with fixed HTTP
+replies, so a green run does not show that a real server answers that way or that the assigned
+sites are right.
 
 ## Properties
 
@@ -20,11 +21,13 @@ a green run does not show that a real server answers that way or that the assign
 
 - `test_only_host_name_is_retained` — everything but the host is dropped, other addresses give no site *(edge)*
 
-### P3 — Errors and printed objects show no titles, apps, sites or bucket names
+### P3 — Errors and printed objects show no recorded data or inbox text, and ingestion writes no logs
 
 - `test_errors_do_not_expose_recorded_values` — no error text, attribute or traceback quotes them *(edge)*
 - `test_model_repr_hides_recorded_values` — printing any model, nested ones included, hides them
 - `test_unencodable_bucket_id_stays_one_request` — a malformed bucket id raises no error that would quote it *(edge)*
+- `test_errors_do_not_quote_content` — text from read and skipped inbox files appears in no error or printed object *(edge)*
+- `test_no_logs_are_written` — reading and skipping inbox files logs nothing
 
 ### P4 — No stretch of time is counted twice
 
@@ -77,6 +80,63 @@ a green run does not show that a real server answers that way or that the assign
 - `test_short_visit_does_not_restart_interval` — a discarded return does not extend the ten minutes *(edge)*
 - `test_session_ends_at_last_kept_visit` — time spent elsewhere does not lengthen a session
 
+### P10 — Inbox ingestion reads only inside `inbox/`, changes nothing and uses no network
+
+The inbox and section tests all run with network connections blocked.
+
+- `test_skips_links` — a file link and a folder junction to outside files are not followed *(edge)*
+- `test_skips_hidden_entries` — hidden files and the content of hidden folders are not read *(edge)*
+- `test_inbox_is_unchanged` — same files, bytes and modification times after a call *(edge)*
+
+### P11 — Every examined file ends in a text or in the skipped list, and a bad one blocks no other
+
+A hidden or unreadable folder is listed once, without its files.
+
+- `test_every_file_is_listed_exactly_once` — good, duplicate and every kind of bad file together
+- `test_selects_supported_files` — `.md` and `.txt` in any case and folder are read, others are listed
+- `test_decoding_failures_are_skipped` — not UTF-8 or cannot be opened *(edge)*
+- `test_unlistable_folder_is_skipped` — a folder that cannot be opened *(edge)*
+- `test_malformed_headers_are_skipped` — unclosed header, unknown or repeated key, bad value or date *(edge)*
+- `test_empty_after_cleaning_is_skipped` — nothing left once blank and invisible characters go *(edge)*
+- `test_missing_root_raises` — no inbox folder, or a file in its place, is an error *(edge)*
+
+### P12 — Every text has a source, a date in UTC and a title, from the header or else the file
+
+- `test_header_is_parsed` — both date forms, either line ending, header kept out of the body
+- `test_header_fallbacks` — path, modification time, first heading or file name, key by key *(edge)*
+
+### P13 — Cleaning changes only spacing, invisible characters and accent encoding
+
+Inside code blocks only line endings change, and cleaning twice gives the same result.
+
+- `test_cleaning_rules` — one input and output pair for each rule
+- `test_only_a_matching_fence_closes_a_block` — shorter, different or too indented fences *(edge)*
+- `test_code_blocks_are_untouched` — kinds of fences, indented ones and false closing lines *(edge)*
+- `test_unclosed_code_block_reaches_the_end` — nothing after an unclosed fence is touched *(edge)*
+- `test_cleaning_is_stable` — random inputs: stable, and no visible character lost or added *(edge)*
+
+### P14 — Files with the same cleaned body give one text, and the same inbox the same result
+
+- `test_identical_texts_are_merged` — header excluded; the first path wins and all files are listed
+- `test_result_is_repeatable` — two calls give equal results
+
+### P15 — Every section fits the limit, and the sections in order rebuild the cleaned text
+
+- `test_sections_rebuild_body` — random bodies and limits *(edge)*
+- `test_split_priority` — headings, then paragraphs, sentences, lines and a hard cut *(edge)*
+- `test_short_body_is_one_section` — a body exactly at the limit is not cut *(edge)*
+- `test_default_limit_is_8000` — the limit used when none is given *(edge)*
+- `test_rejects_small_limit` — a limit under 1000 is refused *(edge)*
+
+### P16 — Each section carries its headings and, after a forced cut, the previous sentences apart
+
+- `test_heading_paths` — enclosing headings, and none before the first one
+- `test_code_headings_do_not_cut` — a `#` line inside code is no heading *(edge)*
+- `test_context_after_forced_cut` — the last two sentences of the previous section
+- `test_long_context_is_shortened_from_the_start` — at most 300 characters, the latest ones *(edge)*
+- `test_context_after_every_forced_cut` — also when a cut falls inside a word *(edge)*
+- `test_no_context_at_headings` — none at the start or before a heading *(edge)*
+
 ## Other checks
 
 Reading events: `test_selects_most_recent_window_bucket`, `test_bucket_id_override_wins`, `test_rejects_invalid_range`,
@@ -105,7 +165,9 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 
 - A real ActivityWatch server and the quality of site assignment: checked by hand on the author's
   machine (step 5 of the `activitywatch-client` plan), with results kept on that machine.
-- Network blocking is enforced only in `tests/test_activitywatch_client.py`.
+- Network blocking is enforced only in the client, inbox, cleaning and section tests.
+- The real `inbox/`: only the counts are compared by hand (step 6 of the `inbox-ingestion` plan).
+- File links and junctions are tested on Windows; elsewhere a folder symlink replaces the junction.
 
 ## Mutation check
 
@@ -117,3 +179,14 @@ Survivors, both caught after the change:
 - `client.py`, web bucket filter reduced to a bare prefix → the test now uses a browser name that
   really starts with `chrome`.
 - `sites.py`, a neighbour's given domain passed on → added `test_given_domain_is_not_passed_on`.
+
+2026-11-30 · files: `inbox.py`, `markdown.py` in `ingestion/`, `cleaning.py`, `sections.py` in
+`processing/`, not yet committed, on top of 03a035f · 29 hand-made mutations, 25 caught on the first
+run.
+
+Survivors, all caught after the change:
+
+- `sections.py`, two comparisons with the limit moved by one → added two boundary cases to
+  `test_split_priority`.
+- `markdown.py`, any fence or any indentation closing a code block → added
+  `test_only_a_matching_fence_closes_a_block`.
