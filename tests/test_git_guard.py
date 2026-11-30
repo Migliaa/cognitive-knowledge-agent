@@ -378,6 +378,9 @@ def test_guard_blocks_inline_aliases(checkouts: Checkouts) -> None:
         ("# note \\\ngit reset --hard", "reset --hard"),
         ("echo a#b; git reset --hard", "reset --hard"),
         ("git commit -m 'close # this'; git reset --hard", "reset --hard"),
+        ('git commit -m "$(echo "fix #12")" && git push origin main', "push to main"),
+        ('echo "$(printf "a # b")"; git reset --hard', "reset --hard"),
+        ('echo "$(date) # text"; git reset --hard', "reset --hard"),
     ],
 )
 def test_guard_is_not_blinded_by_comments(
@@ -393,10 +396,19 @@ def test_guard_is_not_blinded_by_comments(
         "git push -u origin feature/current  # then open a PR into main",
         "ls  # never; git reset --hard",
         "(git status) #git clean -fd",
+        "echo $(date) # don't",
     ],
 )
 def test_guard_ignores_comments(checkouts: Checkouts, command: str) -> None:
     assert_allowed(guard(command, checkouts.feature))
+
+
+def test_guard_reads_powershell_block_comments(checkouts: Checkouts) -> None:
+    hidden = "<# don't #>\ngit reset --hard\n<# won't #>"
+    commented = "git status <# it's off: git reset --hard #>"
+
+    assert_blocked(guard(hidden, checkouts.feature, tool="PowerShell"), "reset --hard")
+    assert_allowed(guard(commented, checkouts.feature, tool="PowerShell"))
 
 
 @pytest.mark.parametrize(
@@ -440,6 +452,7 @@ def test_guard_allows_other_commits_on_a_feature(checkouts: Checkouts, command: 
         "timeout 60 git reset --hard",
         "timeout -s KILL -k 5 20 git reset --hard",
         "timeout --preserve-status 20 git reset --hard",
+        "timeout -vk 5 10 git reset --hard",
         "timeout 30 bash -c 'git reset --hard'",
     ],
 )
@@ -453,6 +466,7 @@ def test_guard_looks_past_timeout(checkouts: Checkouts, command: str) -> None:
         "$out = git reset --hard 2>&1",
         "$out=git reset --hard",
         "$script:log += git reset --hard",
+        "$a = $b = git reset --hard",
     ],
 )
 def test_guard_checks_assigned_powershell_output(checkouts: Checkouts, command: str) -> None:

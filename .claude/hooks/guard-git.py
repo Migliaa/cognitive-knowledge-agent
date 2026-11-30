@@ -23,10 +23,7 @@ QUOTED_SPANS = {
     False: re.compile(r"""\\.|'[^']*'|"((?:\\.|[^"\\])*)\"""", re.DOTALL),
     True: re.compile(r"""`.|'[^']*'|"((?:`.|[^"`])*)\"""", re.DOTALL),
 }
-COMMENTS = {
-    False: re.compile(r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<![^\s;&|()])#[^\n]*""", re.DOTALL),
-    True: re.compile(r"""(`.|'[^']*'|"(?:`.|[^"`])*")|(?<![^\s;&|(){}])#[^\n]*""", re.DOTALL),
-}
+WORD_BREAKS = " \t\r\n;&|()"
 POWERSHELL_ASSIGNMENT = re.compile(r"^\$[\w:.]+[-+]?=(.*)$", re.DOTALL)
 SUBSTITUTION = r"\$\(((?:[^()]|\([^()]*\))*)\)"
 SUBSTITUTIONS = {
@@ -34,6 +31,7 @@ SUBSTITUTIONS = {
     True: re.compile(rf"(?<!`){SUBSTITUTION}"),
 }
 POSIX_SHELLS = {"bash", "dash", "sh", "zsh"}
+WRAPPABLE = POSIX_SHELLS | {"cmd", "git", "powershell", "pwsh"}
 ASSIGNMENT = re.compile(r"^\w+=")
 PREFIXES = {
     "!",
@@ -340,12 +338,54 @@ def check_alias(session: Session, directory: Path, name: str, arguments: list[st
     session.expanded_aliases.discard(name)
 
 
+def comment_end(command: str, start: int, powershell: bool, word_breaks: str) -> int | None:
+    if powershell and command.startswith("<#", start):
+        end = command.find("#>", start + 2)
+        return len(command) if end < 0 else end + 2
+    if command[start] != "#" or (start and command[start - 1] not in word_breaks):
+        return None
+    end = command.find("\n", start)
+    return len(command) if end < 0 else end
+
+
+def strip_comments(command: str, powershell: bool) -> str:
+    escape = "`" if powershell else "\\"
+    word_breaks = WORD_BREAKS + ("{}" if powershell else "")
+    contexts = [""]
+    kept: list[str] = []
+    index = 0
+    while index < len(command):
+        context, character = contexts[-1], command[index]
+        step = 1
+        if context == "'":
+            if character == "'":
+                contexts.pop()
+        elif character == escape:
+            step = 2
+        elif command.startswith("$(", index):
+            contexts.append("(")
+            step = 2
+        elif context == '"':
+            if character == '"':
+                contexts.pop()
+        elif (end := comment_end(command, index, powershell, word_breaks)) is not None:
+            index = end
+            continue
+        elif character in "'\"(":
+            contexts.append(character)
+        elif character == ")" and context == "(":
+            contexts.pop()
+        kept.append(command[index : index + step])
+        index += step
+    return "".join(kept)
+
+
 def strip_unexecuted_text(command: str, powershell: bool) -> str:
     if powershell:
         command = POWERSHELL_HERE_STRING.sub("''", command)
     else:
         command = BASH_HEREDOC.sub(r"\3", command)
-    command = COMMENTS[powershell].sub(lambda match: match.group(1) or "", command)
+    command = strip_comments(command, powershell)
     return re.sub(r"`\r?\n" if powershell else r"\\\r?\n", " ", command)
 
 
@@ -410,36 +450,31 @@ def nested_script(program: str, arguments: list[str], powershell: bool) -> tuple
     return None
 
 
-def drop_powershell_assignment(words: list[str]) -> list[str]:
+def drop_powershell_assignments(words: list[str]) -> list[str]:
+    if not words:
+        return words
     if words[1:2] in (["="], ["+="], ["-="]) and words[0].startswith("$"):
-        return words[2:]
+        return drop_powershell_assignments(words[2:])
     joined = POWERSHELL_ASSIGNMENT.match(words[0])
-    if joined:
-        return [joined[1], *words[1:]] if joined[1] else words[1:]
-    return words
-
-
-def after_timeout(arguments: list[str]) -> list[str]:
-    while arguments and arguments[0].startswith("-"):
-        takes_value = arguments[0] in ("-k", "-s", "--kill-after", "--signal")
-        arguments = arguments[2 if takes_value else 1 :]
-    return arguments[1:]
+    if not joined:
+        return words
+    rest = [joined[1], *words[1:]] if joined[1] else words[1:]
+    return drop_powershell_assignments(rest)
 
 
 def check_words(session: Session, words: list[str], powershell: bool) -> None:
-    if powershell and words:
-        words = drop_powershell_assignment(words)
+    if powershell:
+        words = drop_powershell_assignments(words)
     while words and (words[0] in PREFIXES or ASSIGNMENT.match(words[0])):
         words = words[1:]
     if not words:
         return
     program = program_name(words[0])
-    if program == "timeout":
-        check_words(session, after_timeout(words[1:]), powershell)
-    elif program == "xargs":
-        git_at = [index for index, word in enumerate(words) if program_name(word) == "git"]
-        if git_at:
-            check_git(session, words[git_at[0] + 1 :])
+    if program in ("timeout", "xargs"):
+        for index, word in enumerate(words[1:], start=1):
+            if program_name(word) in WRAPPABLE:
+                check_words(session, words[index:], powershell)
+                break
     elif program == "git":
         check_git(session, words[1:])
     elif program in DIRECTORY_COMMANDS and len(words) > 1:

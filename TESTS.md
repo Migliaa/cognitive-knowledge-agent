@@ -180,7 +180,7 @@ Git guardrail hook, on throwaway repositories: `test_guard_allows_creation_from_
 `test_guard_is_not_blinded_by_comments`, `test_guard_ignores_comments`,
 `test_guard_blocks_other_commits_on_main`, `test_guard_allows_updates_of_main_without_commit`,
 `test_guard_allows_other_commits_on_a_feature`, `test_guard_looks_past_timeout`,
-`test_guard_checks_assigned_powershell_output`,
+`test_guard_checks_assigned_powershell_output`, `test_guard_reads_powershell_block_comments`,
 `test_guard_allows_unreadable_commands_without_git`, `test_guard_allows_payload_without_command`.
 
 Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
@@ -204,7 +204,8 @@ Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
   Doing so takes write access to `inbox/` during a run.
 
 - The Git guardrail reads command text and stops mistakes, not evasion: Git run by a script file or
-  another program, or named through a variable, is not seen, and a heredoc fed to a shell is skipped.
+  another program, or named through a variable, is not seen, a heredoc fed to a shell is skipped, and
+  contradictory options such as `merge --ff-only --no-ff` are not resolved.
   The worktree check trusts the branch creation record, so a later rebase onto another branch is
   not reported.
 
