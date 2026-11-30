@@ -205,3 +205,6 @@ Survivor, caught after the change:
 - `inbox.py`, a list line accepted without a space after the dash → added a case to
   `test_malformed_headers_are_skipped`.
 
+2026-11-30 · files: `inbox.py`, `cleaning.py`, entry selection and fence reading after the pull
+request review, code as in 50165e8 · 10 mutations, all caught.
+
