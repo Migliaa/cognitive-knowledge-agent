@@ -8,7 +8,8 @@ Milestone names are independent of GitHub issue and pull request numbers.
 | Milestone | Scope | Location |
 |---|---|---|
 | M1 | Deterministic client for the local ActivityWatch API, with session aggregation and identification of browser sites through `aw-watcher-web` (issue #1) | `src/cognitive_agent/ingestion/` |
-| M2 | Content ingestion from `inbox/` and Notion, cleaning and hash deduplication; Qdrant index of the curated Markdown notes, with index rebuild | `ingestion/`, `processing/` |
+| M2a | Content ingestion from `inbox/`, cleaning and hash deduplication | `ingestion/`, `processing/` |
+| M2b | Embeddings on Azure and Qdrant index of the curated Markdown notes, with search and index rebuild | `processing/` |
 | M3 | Curator agent on Azure AI Foundry SDK with RAG tool calling (create, update, discard) and CLI approval | `src/cognitive_agent/agent/` |
 | M4 | Evaluation suite of 20 to 25 synthetic edge cases | `evals/` |
 
@@ -28,8 +29,9 @@ Pass thresholds for M4 are written in its spec before the first evaluation run.
 - YouTube transcripts
 - Approval through Telegram
 - ActivityWatch as a passive context trigger: work in selected apps or pages (for example PDF,
-  Notion, Gemini, IDE; selectable later) activates the curator to capture relevant information
-  without manual highlighting, after a validity and correctness check
+  Notion, Gemini, IDE; selectable later) activates a capture agent that extracts relevant
+  information without manual highlighting, after a validity and correctness check, and writes it
+  to `inbox/`
 
 ### Open questions for Phase 2
 

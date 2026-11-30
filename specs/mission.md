@@ -35,16 +35,17 @@ A Personal Knowledge Curator (automated personal RAG) that:
 | Data | Leaves the machine | Committed to Git |
 |---|---|---|
 | ActivityWatch events and anything derived from them | Never | Never |
-| Text of inbox files, Notion pages and curated notes | To Azure AI Foundry, for embeddings and curation | Never |
+| Text of inbox files and curated notes | To Azure AI Foundry, for embeddings and curation | Never |
 | Embeddings and the Qdrant index | Embeddings are computed on Azure; the index stays local | Never |
 | Evaluation cases | To Azure AI Foundry Evaluations | Yes, synthetic only |
 | Credentials | Only to the service that issued them | Never |
 
 Note content is therefore private from the repository but not local-only: all text that is curated
-or indexed is sent to Azure. Content that must not reach a cloud service must not enter `inbox/` or the Notion sources.
+or indexed is sent to Azure. Content that must not reach a cloud service must not enter `inbox/`.
 Logs, test fixtures and published evaluation reports contain no personal data.
 
 ## Source of truth
 
 Curated notes are local Markdown files in `notes/`, ignored by Git. The Qdrant index is derived
-only from them and can be rebuilt at any time. Notion is a read-only source.
+only from them and can be rebuilt at any time. `inbox/` is the only entry point for new content:
+whatever produces a text, by hand or automatically, writes it there.

@@ -12,10 +12,9 @@ A dependency not listed here needs an update to this file in the PR that adds it
 
 - ActivityWatch local REST API, `http://localhost:5600/api/0/`
 - Local files in `inbox/` at the repository root, ignored by Git
-- Notion API, read-only
 
-Each source sits behind a common boundary so that new ones can be added without changing
-processing or the agent.
+New producers of content, such as a capture agent, write files to `inbox/` instead of adding a
+source, so processing and the agent do not change.
 
 ## Storage
 
