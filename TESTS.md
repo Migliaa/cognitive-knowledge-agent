@@ -96,6 +96,7 @@ A hidden or unreadable folder is listed once, without its files.
 - `test_selects_supported_files` — `.md` and `.txt` in any case and folder are read, others are listed
 - `test_decoding_failures_are_skipped` — not UTF-8 or cannot be opened *(edge)*
 - `test_unlistable_folder_is_skipped` — a folder that cannot be opened *(edge)*
+- `test_unclassifiable_entry_is_skipped` — an entry whose kind cannot be asked *(edge)*
 - `test_malformed_headers_are_skipped` — unclosed header, stray line, repeated key, bad value or date *(edge)*
 - `test_empty_after_cleaning_is_skipped` — nothing left once blank and invisible characters go *(edge)*
 - `test_missing_root_raises` — no inbox folder, or a file in its place, is an error *(edge)*

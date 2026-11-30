@@ -86,16 +86,27 @@ def _walk(root: Path) -> Iterator[tuple[Path, SkipReason | None]]:
             continue
         for entry in entries:
             path = directory / entry.name
-            if entry.name.startswith("."):
-                yield path, SkipReason.HIDDEN
-            elif entry.is_symlink() or entry.is_junction():
-                yield path, SkipReason.LINK
-            elif entry.is_dir(follow_symlinks=False):
+            try:
+                is_folder, reason = _classify(entry)
+            except OSError:
+                is_folder, reason = False, SkipReason.UNREADABLE
+            if is_folder:
                 pending.append(path)
-            elif path.suffix.lower() in _SUPPORTED_SUFFIXES and entry.is_file():
-                yield path, None
             else:
-                yield path, SkipReason.UNSUPPORTED
+                yield path, reason
+
+
+def _classify(entry: "os.DirEntry[str]") -> tuple[bool, SkipReason | None]:
+    """Tell whether to enter the entry and, if not, why to skip it; no reason means read it."""
+    if entry.name.startswith("."):
+        return False, SkipReason.HIDDEN
+    if entry.is_symlink() or entry.is_junction():
+        return False, SkipReason.LINK
+    if entry.is_dir(follow_symlinks=False):
+        return True, None
+    if Path(entry.name).suffix.lower() in _SUPPORTED_SUFFIXES and entry.is_file():
+        return False, None
+    return False, SkipReason.UNSUPPORTED
 
 
 def _read_file(path: Path, relative: str) -> SourceFile | SkipReason:

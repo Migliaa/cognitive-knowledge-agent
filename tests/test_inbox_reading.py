@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import logging
 import os
@@ -154,6 +155,49 @@ def test_unlistable_folder_is_skipped(inbox: Path, monkeypatch: pytest.MonkeyPat
 
     assert read_files(result) == ["z.md"]
     assert reasons(result) == {"closed": SkipReason.UNREADABLE}
+
+
+class UnclassifiableEntry:
+    def __init__(self, entry: "os.DirEntry[str]", failing_method: str) -> None:
+        self.name = entry.name
+        self._entry = entry
+        self._failing_method = failing_method
+
+    def __getattr__(self, method: str) -> object:
+        if method != self._failing_method:
+            return getattr(self._entry, method)
+
+        def refuse(**options: object) -> bool:
+            raise PermissionError("denied")
+
+        return refuse
+
+
+@pytest.mark.parametrize("failing_method", ["is_symlink", "is_junction", "is_dir", "is_file"])
+def test_unclassifiable_entry_is_skipped(
+    inbox: Path, monkeypatch: pytest.MonkeyPatch, failing_method: str
+) -> None:
+    write(inbox, "a.md", "Before the failure.")
+    write(inbox, "locked.md", "Cannot be examined.")
+    write(inbox, "z.md", "After the failure.")
+    original = os.scandir
+
+    def scandir(path: Path) -> object:
+        with original(path) as listing:
+            entries = sorted(listing, key=lambda entry: entry.name)
+        return contextlib.nullcontext(
+            [
+                UnclassifiableEntry(entry, failing_method) if entry.name == "locked.md" else entry
+                for entry in entries
+            ]
+        )
+
+    monkeypatch.setattr(os, "scandir", scandir)
+
+    result = prepare_inbox(inbox)
+
+    assert read_files(result) == ["a.md", "z.md"]
+    assert reasons(result) == {"locked.md": SkipReason.UNREADABLE}
 
 
 def test_every_file_is_listed_exactly_once(inbox: Path) -> None:
