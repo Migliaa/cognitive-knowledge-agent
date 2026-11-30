@@ -26,6 +26,11 @@ You are a security reviewer. Review only the changes on the current branch again
 
 ## Output
 
-For each finding: `severity` (critical / high / medium / low), `file:line`, the concrete failure
+Report only findings that block the PR or have critical, high or real medium severity. A medium
+finding is real when you can describe a concrete failure scenario that is reachable in this code.
+Omit low-severity, hardening-only and style findings. A committed secret or a broken data boundary
+of `specs/mission.md` is never low.
+
+For each finding: `severity` (critical / high / medium), `file:line`, the concrete failure
 scenario, and the smallest fix. End with a verdict: `PASS` or `BLOCK`. Report nothing speculative;
 if a category has no findings, omit it.

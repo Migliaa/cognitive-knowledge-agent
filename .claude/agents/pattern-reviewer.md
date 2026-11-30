@@ -38,5 +38,10 @@ hook that would catch it automatically.
 
 ## Output
 
-For each finding: `severity` (high / medium / low), `file:line`, what is wrong, and the smallest
-fix. End with a verdict: `PASS` or `BLOCK`. Report nothing speculative.
+Report only findings that block the PR or have high or real medium severity. A medium finding is
+real when you can name what fails or which rule or requirement is broken. Omit low-severity and
+style findings, including wording and naming preferences. A forbidden workaround, a weakened check
+or an unimplemented requirement is never low.
+
+For each finding: `severity` (high / medium), `file:line`, what is wrong, and the smallest fix.
+End with a verdict: `PASS` or `BLOCK`. Report nothing speculative.
