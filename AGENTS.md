@@ -64,3 +64,6 @@ section of `.github/pull_request_template.md`.
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
 - One logical change per commit. PRs reference an issue with `Closes #<n>`.
 - Never commit secrets, `.env`, or tokens. Read credentials from environment variables.
+- New branches and worktrees start from `main` or `origin/main`. `.claude/hooks/guard-git.py` blocks
+  other bases, commits and pushes to `main`, `git reset --hard` and forced `git clean`;
+  `check-worktree-base.py` warns at session start. Ask the user to run a blocked command.

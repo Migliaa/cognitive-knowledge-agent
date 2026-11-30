@@ -237,3 +237,12 @@ Survivor, caught after the change:
 2026-11-30 · files: `inbox.py`, `cleaning.py`, entry selection and fence reading after the pull
 request review, code as in 50165e8 · 10 mutations, all caught.
 
+2026-11-30 · files: `guard-git.py`, `check-worktree-base.py` in `.claude/hooks/` · 22 mutations on
+the first version, 21 caught on the first run; 8 on the checks added after it, code as in 45be869,
+all caught.
+
+Survivor, caught after the change:
+
+- `guard-git.py`, heredoc bodies kept → added an unquoted heredoc case to
+  `test_guard_allows_safe_commands`.
+
