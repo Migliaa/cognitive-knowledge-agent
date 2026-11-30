@@ -1,0 +1,391 @@
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+
+PROTECTED_BRANCHES = {"main", "master"}
+MAIN_BASES = {
+    prefix + branch
+    for branch in PROTECTED_BRANCHES
+    for prefix in ("", "origin/", "refs/heads/", "refs/remotes/origin/")
+}
+PUNCTUATION = "();<>|&\n"
+BASH_HEREDOC = re.compile(
+    r"(?<!<)<<(?!<)-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n.*?^[ \t]*\2[ \t]*$",
+    re.DOTALL | re.MULTILINE,
+)
+POWERSHELL_HERE_STRING = re.compile(r"@(['\"])\r?\n.*?\r?\n\1@", re.DOTALL)
+ASSIGNMENT = re.compile(r"^\w+=")
+PREFIXES = {
+    "!",
+    "{",
+    "}",
+    "command",
+    "do",
+    "elif",
+    "else",
+    "env",
+    "exec",
+    "if",
+    "nohup",
+    "sudo",
+    "then",
+    "time",
+    "until",
+    "while",
+}
+DIRECTORY_COMMANDS = {"cd", "chdir", "pushd", "set-location", "sl"}
+GLOBAL_OPTIONS_WITH_VALUE = {"-C", "-c", "--config-env", "--git-dir", "--namespace", "--work-tree"}
+BRANCH_FLAGS_WITHOUT_CREATION = {
+    "-a",
+    "-d",
+    "-D",
+    "-l",
+    "-m",
+    "-M",
+    "-c",
+    "-C",
+    "-r",
+    "-u",
+    "-v",
+    "-vv",
+    "--all",
+    "--contains",
+    "--copy",
+    "--delete",
+    "--edit-description",
+    "--list",
+    "--merged",
+    "--move",
+    "--no-contains",
+    "--no-merged",
+    "--points-at",
+    "--remotes",
+    "--set-upstream-to",
+    "--show-current",
+    "--unset-upstream",
+}
+
+
+class Blocked(Exception):
+    pass
+
+
+Options = tuple[set[str], dict[str, str], list[str]]
+
+
+def parse_options(arguments: list[str], with_value: set[str]) -> Options:
+    flags: set[str] = set()
+    values: dict[str, str] = {}
+    positionals: list[str] = []
+    pending = iter(arguments)
+    for argument in pending:
+        if argument == "--":
+            positionals.extend(pending)
+        elif argument.startswith("--"):
+            name, separator, value = argument.partition("=")
+            flags.add(name)
+            if name in with_value:
+                values[name] = value if separator else next(pending, "")
+        elif argument.startswith("-") and len(argument) > 1:
+            for index, letter in enumerate(argument[1:], start=1):
+                name = f"-{letter}"
+                flags.add(name)
+                if name in with_value:
+                    values[name] = argument[index + 1 :] or next(pending, "")
+                    break
+        else:
+            positionals.append(argument)
+    return flags, values, positionals
+
+
+def git_output(directory: Path, *arguments: str) -> str | None:
+    result = subprocess.run(
+        ["git", *arguments], cwd=directory, capture_output=True, text=True, check=False
+    )
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def current_branch(directory: Path) -> str:
+    return git_output(directory, "branch", "--show-current") or ""
+
+
+def local_branch_exists(directory: Path, name: str) -> bool:
+    return git_output(directory, "rev-parse", "--verify", "-q", f"refs/heads/{name}") is not None
+
+
+def resolve_directory(base: Path, raw: str) -> Path:
+    text = os.path.expandvars(os.path.expanduser(raw))
+    if os.name == "nt":
+        text = re.sub(r"^/([a-zA-Z])(?=/|$)", r"\1:", text)
+    target = base / text
+    return target if target.is_dir() else base
+
+
+class Session:
+    def __init__(self, directory: Path) -> None:
+        self.directory = directory
+        self.branches = {current_branch(directory)}
+        self.earlier: set[str] = set()
+
+    def move_to(self, branch: str) -> None:
+        self.earlier |= self.branches
+        self.branches = {branch}
+
+    def change_directory(self, raw: str) -> None:
+        self.directory = resolve_directory(self.directory, raw)
+        self.move_to(current_branch(self.directory))
+
+    def break_chain(self) -> None:
+        self.branches |= self.earlier
+
+
+def require_main_base(start: str | None, branches: set[str]) -> None:
+    if start in (None, "HEAD", "@"):
+        allowed = branches <= PROTECTED_BRANCHES
+    else:
+        allowed = start in MAIN_BASES
+    if not allowed:
+        raise Blocked(
+            "the new branch or worktree does not start from main. Name the base explicitly, "
+            "for example: git switch -c <branch> origin/main"
+        )
+
+
+def check_switch(session: Session, directory: Path, command: str, arguments: list[str]) -> None:
+    creating = (
+        {"-b", "-B", "--orphan"}
+        if command == "checkout"
+        else {"-c", "-C", "--create", "--force-create", "--orphan"}
+    )
+    flags, values, positionals = parse_options(arguments, creating | {"--conflict"})
+    created = next((values[flag] for flag in creating if flag in values), None)
+    start = positionals[0] if positionals else None
+    if created is None and flags & {"-t", "--track"} and start:
+        created = start.split("/", 1)[-1]
+    here = directory == session.directory
+    branches = session.branches if here else {current_branch(directory)}
+    if created is not None:
+        require_main_base(start, branches)
+        target: str | None = created
+    elif flags & {"-d", "--detach"}:
+        target = ""
+    else:
+        target = switch_target(directory, command, arguments, positionals)
+    if here and target is not None:
+        session.move_to(target)
+
+
+def switch_target(
+    directory: Path, command: str, arguments: list[str], positionals: list[str]
+) -> str | None:
+    if arguments[-1:] == ["-"]:
+        return git_output(directory, "rev-parse", "--abbrev-ref", "@{-1}")
+    if len(positionals) != 1 or "--" in arguments:
+        return None
+    name = positionals[0]
+    if command == "switch" or name in PROTECTED_BRANCHES or local_branch_exists(directory, name):
+        return name
+    remote = git_output(directory, "rev-parse", "--verify", "-q", f"refs/remotes/origin/{name}")
+    return name if remote is not None else None
+
+
+def check_branch(arguments: list[str], branches: set[str]) -> None:
+    flags, _, positionals = parse_options(arguments, set())
+    if positionals and not flags & BRANCH_FLAGS_WITHOUT_CREATION:
+        require_main_base(positionals[1] if len(positionals) > 1 else None, branches)
+
+
+def check_worktree(directory: Path, arguments: list[str], branches: set[str]) -> None:
+    if arguments[:1] != ["add"]:
+        return
+    flags, values, positionals = parse_options(arguments[1:], {"-b", "-B", "--reason"})
+    start = positionals[1] if len(positionals) > 1 else None
+    new_branch = flags & {"-b", "-B", "-d", "--detach"}
+    if start is None and positionals and not new_branch:
+        name = Path(positionals[0]).name
+        if local_branch_exists(directory, name):
+            start = name
+    require_main_base(start, branches)
+
+
+def check_commit(branches: set[str]) -> None:
+    protected = sorted(branches & PROTECTED_BRANCHES)
+    if protected:
+        raise Blocked(
+            f"commit on {protected[0]} is not allowed. Create a feature branch first and "
+            "chain it with &&: git switch -c <branch> && git commit"
+        )
+
+
+def destination(refspec: str) -> str:
+    target = refspec.lstrip("+").rsplit(":", 1)[-1]
+    return target.removeprefix("refs/heads/").removeprefix("heads/")
+
+
+def check_push(arguments: list[str], branches: set[str]) -> None:
+    flags, values, positionals = parse_options(
+        arguments, {"-o", "--exec", "--push-option", "--receive-pack", "--repo"}
+    )
+    refspecs = positionals if "--repo" in values else positionals[1:]
+    targets: set[str] = set() if refspecs else set(branches)
+    for refspec in refspecs:
+        name = destination(refspec)
+        if name in ("HEAD", "@"):
+            targets |= branches
+        elif refspec.lstrip("+") == ":" or ("*" in name and not name.startswith("refs/tags/")):
+            targets |= PROTECTED_BRANCHES
+        else:
+            targets.add(name)
+    if flags & {"--all", "--branches", "--mirror"}:
+        targets |= PROTECTED_BRANCHES
+    protected = sorted(targets & PROTECTED_BRANCHES)
+    if not protected:
+        return
+    forced = flags & {"-f", "--force", "--force-with-lease"} or any(
+        refspec.startswith("+") for refspec in refspecs
+    )
+    kind = "force push" if forced else "push"
+    raise Blocked(f"{kind} to {protected[0]} is not allowed. Push a feature branch and open a PR.")
+
+
+def check_reset(arguments: list[str]) -> None:
+    options = arguments[: arguments.index("--")] if "--" in arguments else arguments
+    if any(len(option) >= 4 and "--hard".startswith(option) for option in options):
+        raise Blocked(
+            "git reset --hard discards uncommitted work. Use git stash or git reset --keep, "
+            "or ask the user to run it."
+        )
+
+
+def check_clean(arguments: list[str]) -> None:
+    flags, _, _ = parse_options(arguments, {"-e", "--exclude"})
+    if flags & {"-f", "--force"} and not flags & {"-n", "--dry-run"}:
+        raise Blocked(
+            "a forced git clean deletes untracked files for good. List them with "
+            "git clean -n, or ask the user to run it."
+        )
+
+
+def check_git(session: Session, arguments: list[str]) -> None:
+    directory = session.directory
+    while arguments and arguments[0].startswith("-"):
+        option, arguments = arguments[0], arguments[1:]
+        if option in GLOBAL_OPTIONS_WITH_VALUE and arguments:
+            value, arguments = arguments[0], arguments[1:]
+            if option == "-C":
+                directory = resolve_directory(directory, value)
+    if not arguments:
+        return
+    command, rest = arguments[0], arguments[1:]
+    branches = session.branches if directory == session.directory else {current_branch(directory)}
+    if command in ("checkout", "switch"):
+        check_switch(session, directory, command, rest)
+    elif command == "branch":
+        check_branch(rest, branches)
+    elif command == "worktree":
+        check_worktree(directory, rest, branches)
+    elif command == "commit":
+        check_commit(branches)
+    elif command == "push":
+        check_push(rest, branches)
+    elif command == "reset":
+        check_reset(rest)
+    elif command == "clean":
+        check_clean(rest)
+
+
+def tokenize(command: str, powershell: bool) -> list[str]:
+    if powershell:
+        command = POWERSHELL_HERE_STRING.sub("''", command)
+        command = re.sub(r"`\r?\n", " ", command)
+    else:
+        command = BASH_HEREDOC.sub(r"\3", command)
+        command = re.sub(r"\\\r?\n", " ", command)
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    if powershell:
+        lexer.escape = ""
+    return list(lexer)
+
+
+def split_commands(tokens: list[str]) -> Iterator[tuple[bool, list[str]]]:
+    words: list[str] = []
+    chained = True
+    redirect_target = False
+    for token in tokens:
+        if token and set(token) <= set(PUNCTUATION):
+            if "<" in token or ">" in token:
+                if words and words[-1].isdigit():
+                    words.pop()
+                redirect_target = True
+                continue
+            operator = token.strip("\n")
+            if words:
+                yield chained, words
+                words = []
+                chained = operator == "&&"
+            elif operator:
+                chained = operator == "&&"
+        elif redirect_target:
+            redirect_target = False
+        else:
+            words.append(token)
+    if words:
+        yield chained, words
+
+
+def program_name(word: str) -> str:
+    return re.split(r"[\\/]", word)[-1].lower().removesuffix(".exe")
+
+
+def check_command(command: str, directory: Path, powershell: bool) -> None:
+    try:
+        tokens = tokenize(command, powershell)
+    except ValueError as error:
+        if re.search(r"\bgit\b", command):
+            raise Blocked(
+                f"cannot read this git command ({error}). Run git on its own, with balanced quotes."
+            ) from error
+        return
+    session = Session(directory)
+    for chained, words in split_commands(tokens):
+        if not chained:
+            session.break_chain()
+        while words and (words[0] in PREFIXES or ASSIGNMENT.match(words[0])):
+            words = words[1:]
+        if not words:
+            continue
+        if program_name(words[0]) == "git":
+            check_git(session, words[1:])
+        elif words[0].lower() in DIRECTORY_COMMANDS and len(words) > 1:
+            session.change_directory(words[-1])
+
+
+def main() -> int:
+    try:
+        payload = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        return 0
+    if not isinstance(payload, dict):
+        return 0
+    command = (payload.get("tool_input") or {}).get("command")
+    if not command:
+        return 0
+    directory = Path(payload.get("cwd") or Path.cwd())
+    try:
+        check_command(command, directory, payload.get("tool_name") == "PowerShell")
+    except Blocked as blocked:
+        print(f"Git guardrail: {blocked}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

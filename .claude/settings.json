@@ -1,6 +1,19 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "py=\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\"; [ -x \"$py\" ] || py=\"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir)/../.venv/Scripts/python.exe\"; \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-worktree-base.py\"" }
+        ]
+      }
+    ],
     "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "py=\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\"; [ -x \"$py\" ] || py=\"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir)/../.venv/Scripts/python.exe\"; \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.py\"" }
+        ]
+      },
       {
         "matcher": "Edit|Write",
         "hooks": [
