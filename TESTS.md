@@ -192,3 +192,12 @@ Survivors, all caught after the change:
   `test_split_priority`.
 - `markdown.py`, any fence or any indentation closing a code block → added
   `test_only_a_matching_fence_closes_a_block`.
+
+2026-11-30 · file: `inbox.py`, header parsing, code as in 7c22b0e · 14 mutations, 13 caught on the
+first run. Three earlier ones no longer applied; the other 26 were run again and caught.
+
+Survivor, caught after the change:
+
+- `inbox.py`, a list line accepted without a space after the dash → added a case to
+  `test_malformed_headers_are_skipped`.
+
