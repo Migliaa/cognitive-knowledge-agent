@@ -462,6 +462,13 @@ def drop_powershell_assignments(words: list[str]) -> list[str]:
     return drop_powershell_assignments(rest)
 
 
+def check_wrapped(session: Session, arguments: list[str], powershell: bool) -> None:
+    starts = [index for index, word in enumerate(arguments) if program_name(word) in WRAPPABLE]
+    for position, start in enumerate(starts[:2]):
+        scope = session if position == 0 else Session(session.directory)
+        check_words(scope, arguments[start:], powershell)
+
+
 def check_words(session: Session, words: list[str], powershell: bool) -> None:
     if powershell:
         words = drop_powershell_assignments(words)
@@ -471,9 +478,7 @@ def check_words(session: Session, words: list[str], powershell: bool) -> None:
         return
     program = program_name(words[0])
     if program in ("timeout", "xargs"):
-        for index, word in enumerate(words[1:], start=1):
-            if program_name(word) in WRAPPABLE:
-                check_words(session, words[index:], powershell)
+        check_wrapped(session, words[1:], powershell)
     elif program == "git":
         check_git(session, words[1:])
     elif program in DIRECTORY_COMMANDS and len(words) > 1:

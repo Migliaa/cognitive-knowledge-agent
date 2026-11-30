@@ -171,6 +171,7 @@ def test_guard_blocks_push_from_main(checkouts: Checkouts, command: str) -> None
         "git push origin 'refs/heads/*:refs/heads/*'",
         "git push origin :",
         "git switch main && git push",
+        "git switch main && timeout 5 git log git switch -c feature/x main && git push",
     ],
 )
 def test_guard_blocks_push_naming_main(checkouts: Checkouts, command: str) -> None:
