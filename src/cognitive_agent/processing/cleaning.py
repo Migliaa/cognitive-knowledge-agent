@@ -10,9 +10,10 @@ def clean_text(text: str) -> str:
     kept: list[str] = []
     after_blank = False
     for line in normalize_line_endings(text).split("\n"):
-        # NFC can turn other characters into backticks, so fences are read after it.
         normalized = unicodedata.normalize("NFC", line.translate(_REMOVE_INVISIBLE))
-        if fences.is_code(normalized):
+        # NFC can turn other characters into backticks, so fences are read after it.
+        with_invisibles = unicodedata.normalize("NFC", line)
+        if fences.is_code(with_invisibles if fences.inside_block else normalized):
             kept.append(line)
             after_blank = False
             continue

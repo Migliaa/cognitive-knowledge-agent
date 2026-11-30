@@ -113,9 +113,10 @@ A hidden or unreadable folder is listed once, without its files.
 Inside code blocks only line endings change, and cleaning twice gives the same result.
 
 - `test_cleaning_rules` — one input and output pair for each rule
-- `test_only_a_matching_fence_closes_a_block` — shorter, different or too indented fences *(edge)*
+- `test_only_a_matching_fence_closes_a_block` — shorter, different, indented or with invisible characters *(edge)*
 - `test_code_blocks_are_untouched` — kinds of fences, indented ones and false closing lines *(edge)*
 - `test_unclosed_code_block_reaches_the_end` — nothing after an unclosed fence is touched *(edge)*
+- `test_closing_fence_is_read_after_nfc` — a closing line that NFC turns into backticks *(edge)*
 - `test_cleaning_is_stable` — random inputs: stable, and no visible character lost or added *(edge)*
 
 ### P14 — Files with the same cleaned body give one text, and the same inbox the same result
@@ -171,6 +172,8 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 - Network blocking is enforced only in the client, inbox, cleaning and section tests.
 - The real `inbox/`: only the counts are compared by hand (step 6 of the `inbox-ingestion` plan).
 - File links and junctions are tested on Windows; elsewhere a folder symlink replaces the junction.
+- A file or folder swapped for a link after it was listed and before it is opened is followed.
+  Doing so takes write access to `inbox/` during a run.
 
 ## Mutation check
 

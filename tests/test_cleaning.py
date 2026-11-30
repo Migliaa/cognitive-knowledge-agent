@@ -69,12 +69,20 @@ def test_code_blocks_are_untouched(opening: str, closing: str) -> None:
         pytest.param("````", "```", id="shorter-fence"),
         pytest.param("~~~", "```", id="other-character"),
         pytest.param("```", "    ```", id="indented-too-far"),
+        pytest.param("```", "```\u200b", id="invisible-after-the-marks"),
+        pytest.param("```", "`\u200b``", id="invisible-between-the-marks"),
     ],
 )
 def test_only_a_matching_fence_closes_a_block(fence: str, inner: str) -> None:
-    raw = f"{fence}\n{inner}\nkept  \n\n\n\n{fence}"
+    raw = f"{fence}\n{inner}\nkept \u200b \n\n\n\n{fence}"
 
     assert clean_text(raw) == raw
+
+
+def test_closing_fence_is_read_after_nfc() -> None:
+    raw = "```\ncode\n\u1fef\u1fef\u1fef\nafter  "
+
+    assert clean_text(raw) == "```\ncode\n```\nafter"
 
 
 def test_unclosed_code_block_reaches_the_end() -> None:

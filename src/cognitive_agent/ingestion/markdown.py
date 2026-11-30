@@ -23,6 +23,10 @@ class FenceTracker:
     def __init__(self) -> None:
         self._open: tuple[str, int] | None = None
 
+    @property
+    def inside_block(self) -> bool:
+        return self._open is not None
+
     def is_code(self, line: str) -> bool:
         """Consume a line and tell whether it is inside a block; the fences themselves are not."""
         fence = _FENCE.fullmatch(line)
