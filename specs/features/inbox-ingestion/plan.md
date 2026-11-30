@@ -96,7 +96,7 @@ def prepare_inbox(root: Path = Path("inbox"), max_section_chars: int = 8000) -> 
 3. Cleaning.
 4. Deduplication and `prepare_inbox`.
 5. Splitting and context.
-6. Local check on the author's machine:
+6. Local check on the author's machine, with `PYTHONPATH=src` because the package is not installed:
    `.venv/Scripts/python -c "from cognitive_agent.processing.texts import prepare_inbox; r = prepare_inbox(); print(len(r.texts), r.duplicates, [(s.path, s.reason) for s in r.skipped])"`.
    The PR states only whether the counts matched the files in `inbox/`.
 
