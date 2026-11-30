@@ -94,7 +94,8 @@ Building sessions: `test_sessions_are_per_page_by_default`, `test_grouped_sites`
 `test_most_specific_group_wins`, `test_grouping_applies_before_thresholds`, `test_page_times`,
 `test_pages_cover_every_kept_visit`.
 
-Invalid parameters, in all three test files that define it: `test_rejects_negative_values`.
+Invalid parameters: `test_rejects_negative_margin`, `test_rejects_negative_tolerance`,
+`test_rejects_negative_thresholds`.
 
 Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is_tracked`,
 `test_subpackage_is_importable`, `test_map_names_every_test`,

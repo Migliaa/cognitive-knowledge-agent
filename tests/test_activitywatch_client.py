@@ -750,7 +750,7 @@ def test_errors_do_not_expose_recorded_values(handler: Handler, bucket_id: str |
     assert error.__context__ is None
 
 
-def test_rejects_negative_values() -> None:
+def test_rejects_negative_margin() -> None:
     server = Server()
     with connect(server) as client, pytest.raises(ValueError, match="margin"):
         client.fetch_web_events(START, END, margin=timedelta(microseconds=-1))

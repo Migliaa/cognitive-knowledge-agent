@@ -259,6 +259,8 @@ def test_empty_input() -> None:
         ("max_gap", lambda value: aggregate_sessions([], max_gap=value)),
     ],
 )
-def test_rejects_negative_values(name: str, call: Callable[[timedelta], AggregationResult]) -> None:
+def test_rejects_negative_thresholds(
+    name: str, call: Callable[[timedelta], AggregationResult]
+) -> None:
     with pytest.raises(ValueError, match=name):
         call(timedelta(microseconds=-1))
