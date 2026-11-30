@@ -36,6 +36,7 @@ A Personal Knowledge Curator (automated personal RAG) that:
 |---|---|---|
 | ActivityWatch events and anything derived from them | Never | Never |
 | Text of inbox files and curated notes | To Azure AI Foundry, for embeddings and curation | Never |
+| Files to convert, such as PDFs | To Azure AI Document Intelligence, for conversion | Never |
 | Embeddings and the Qdrant index | Embeddings are computed on Azure; the index stays local | Never |
 | Evaluation cases | To Azure AI Foundry Evaluations | Yes, synthetic only |
 | Credentials | Only to the service that issued them | Never |
