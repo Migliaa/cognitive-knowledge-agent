@@ -32,9 +32,12 @@ title: Gradient descent
 ---
 ```
 
-Only these three keys, each at most once, as `key: value`. The date is `YYYY-MM-DD` (midnight
-UTC) or an ISO 8601 date and time with an offset. Read by a small parser in the module, not a YAML
-library: three keys do not justify a dependency or a format that large.
+Only these three keys are used, each at most once, as `key: value`, with or without quotes around
+the value. The date is `YYYY-MM-DD` (midnight UTC) or an ISO 8601 date and time with an offset.
+Web exports often carry further keys, such as `description` or `tags` with a list below, so other
+keys are ignored with their values. A misspelled key is therefore ignored too, and its fallback
+applies. Read by a small parser in the module, not a YAML library: three keys do not justify a
+dependency or a format that large.
 
 Fallbacks when the header or a key is missing: source is the file path relative to `inbox/`, date
 is the file's modification time in UTC, title is the first Markdown heading outside code blocks,

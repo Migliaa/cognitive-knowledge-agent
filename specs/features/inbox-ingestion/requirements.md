@@ -13,11 +13,15 @@ root, in POSIX form.
 - **R2** Files are decoded as UTF-8, with or without a byte order mark. A file that is not valid
   UTF-8 is skipped as `NOT_UTF8`, and one that cannot be read as `UNREADABLE`. A skipped file never
   stops the others.
-- **R3** A header is present when the first line is `---`. It ends at the next `---` line, and
-  each line in between is empty or `key: value` with key `source`, `date` or `title`, each at most
-  once, with a non-empty value. `date` is `YYYY-MM-DD`, read as midnight UTC, or an ISO 8601 date
-  and time with an offset. A header without its closing line, or with any other line, key or date,
-  makes the file skipped as `MALFORMED_HEADER`. The header is not part of the body.
+- **R3** A header is present when the first line is `---`. It ends at the next `---` line. A key
+  line is `key:` at the start of the line, followed by nothing or by whitespace and a value, where
+  the key is made of letters, digits, `_` and `-`. The keys `source`, `date` and `title` are each
+  allowed at most once, with a non-empty value, from which one pair of surrounding quotes is
+  removed. `date` is `YYYY-MM-DD`, read as midnight UTC, or an ISO 8601 date and time with an
+  offset. Other keys are ignored, together with the indented lines and the `- ` list lines that
+  follow them. Empty lines are ignored. A header without its closing line, with any other line, or
+  with a repeated key, empty value or invalid date among the three, makes the file skipped as
+  `MALFORMED_HEADER`. The header is not part of the body.
 - **R4** A missing key falls back to: `source`, the file path; `date`, the file's modification time;
   `title`, the first Markdown heading outside fenced code blocks, then the file name without
   extension. All dates are returned in UTC.
