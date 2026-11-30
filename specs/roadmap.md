@@ -11,7 +11,7 @@ Milestone names are independent of GitHub issue and pull request numbers.
 | M2a | Ingestion of `.md` and `.txt` files from `inbox/` with a header for source, date and title; cleaning, hash deduplication and splitting of long texts into sections | `ingestion/`, `processing/` |
 | M2b | Embeddings on Azure and Qdrant index of the curated Markdown notes, with search and index rebuild | `processing/` |
 | M2c | Converters that turn other formats into Markdown in `inbox/`: saved web pages locally, PDFs through Azure AI Document Intelligence | `ingestion/` |
-| M3 | Curator agent on Azure AI Foundry SDK with RAG tool calling (create, update, discard) and CLI approval | `src/cognitive_agent/agent/` |
+| M3 | Curator agent on Azure AI Foundry SDK with RAG tool calling (create, update, discard) and CLI approval; its own record of processed inbox texts, which can be reset | `src/cognitive_agent/agent/` |
 | M4 | Evaluation suite of 20 to 25 synthetic edge cases | `evals/` |
 
 M1 is fully local and deterministic, and produces no report.
@@ -20,6 +20,10 @@ Only curated notes are indexed in Qdrant. Raw texts ingested in M2 are not index
 cleaned and deduplicated for the curator. Embeddings are computed on Azure behind an interface
 that tests can replace. No milestone before M3 summarizes or merges texts with a model: that is
 the curator's job.
+
+M2a keeps no state between runs, so the record of processed texts belongs to M3. A new curator, a
+change of embedding provider or a failed run can then process the same texts again by resetting
+that record. To be reconsidered if reading the whole inbox on every run becomes too slow.
 
 Pass thresholds for M4 are written in its spec before the first evaluation run.
 
