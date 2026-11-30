@@ -177,6 +177,10 @@ Git guardrail hook, on throwaway repositories: `test_guard_allows_creation_from_
 `test_guard_looks_inside_nested_shells`, `test_guard_looks_inside_powershell_expressions`,
 `test_guard_keeps_the_simulated_branch_in_a_nested_shell`, `test_guard_expands_configured_aliases`,
 `test_guard_stops_on_a_recursive_alias`, `test_guard_blocks_inline_aliases`,
+`test_guard_is_not_blinded_by_comments`, `test_guard_ignores_comments`,
+`test_guard_blocks_other_commits_on_main`, `test_guard_allows_updates_of_main_without_commit`,
+`test_guard_allows_other_commits_on_a_feature`, `test_guard_looks_past_timeout`,
+`test_guard_checks_assigned_powershell_output`,
 `test_guard_allows_unreadable_commands_without_git`, `test_guard_allows_payload_without_command`.
 
 Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,

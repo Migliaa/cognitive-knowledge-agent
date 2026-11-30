@@ -23,6 +23,11 @@ QUOTED_SPANS = {
     False: re.compile(r"""\\.|'[^']*'|"((?:\\.|[^"\\])*)\"""", re.DOTALL),
     True: re.compile(r"""`.|'[^']*'|"((?:`.|[^"`])*)\"""", re.DOTALL),
 }
+COMMENTS = {
+    False: re.compile(r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<![^\s;&|()])#[^\n]*""", re.DOTALL),
+    True: re.compile(r"""(`.|'[^']*'|"(?:`.|[^"`])*")|(?<![^\s;&|(){}])#[^\n]*""", re.DOTALL),
+}
+POWERSHELL_ASSIGNMENT = re.compile(r"^\$[\w:.]+[-+]?=(.*)$", re.DOTALL)
 SUBSTITUTION = r"\$\(((?:[^()]|\([^()]*\))*)\)"
 SUBSTITUTIONS = {
     False: re.compile(rf"(?<!\\){SUBSTITUTION}|(?<!\\)`((?:\\.|[^`\\])*)`"),
@@ -49,6 +54,12 @@ PREFIXES = {
     "while",
 }
 DIRECTORY_COMMANDS = {"cd", "chdir", "pushd", "set-location", "sl"}
+FLAGS_WITHOUT_COMMIT = {
+    "commit": set(),
+    "cherry-pick": {"-n", "--abort", "--no-commit", "--quit"},
+    "merge": {"--abort", "--ff-only", "--quit"},
+    "revert": {"-n", "--abort", "--no-commit", "--quit"},
+}
 GLOBAL_OPTIONS_WITH_VALUE = {"-C", "-c", "--config-env", "--git-dir", "--namespace", "--work-tree"}
 BRANCH_FLAGS_WITHOUT_CREATION = {
     "-a",
@@ -224,9 +235,10 @@ def check_worktree(directory: Path, arguments: list[str], branches: set[str]) ->
     require_main_base(start, branches)
 
 
-def check_commit(branches: set[str]) -> None:
+def check_commit(command: str, arguments: list[str], branches: set[str]) -> None:
+    flags, _, _ = parse_options(arguments, {"-m"})
     protected = sorted(branches & PROTECTED_BRANCHES)
-    if protected:
+    if protected and not flags & FLAGS_WITHOUT_COMMIT[command]:
         raise Blocked(
             f"commit on {protected[0]} is not allowed. Create a feature branch first and "
             "chain it with &&: git switch -c <branch> && git commit"
@@ -302,8 +314,8 @@ def check_git(session: Session, arguments: list[str]) -> None:
         check_branch(rest, branches)
     elif command == "worktree":
         check_worktree(directory, rest, branches)
-    elif command == "commit":
-        check_commit(branches)
+    elif command in FLAGS_WITHOUT_COMMIT:
+        check_commit(command, rest, branches)
     elif command == "push":
         check_push(rest, branches)
     elif command == "reset":
@@ -328,12 +340,13 @@ def check_alias(session: Session, directory: Path, name: str, arguments: list[st
     session.expanded_aliases.discard(name)
 
 
-def strip_literal_blocks(command: str, powershell: bool) -> str:
+def strip_unexecuted_text(command: str, powershell: bool) -> str:
     if powershell:
         command = POWERSHELL_HERE_STRING.sub("''", command)
-        return re.sub(r"`\r?\n", " ", command)
-    command = BASH_HEREDOC.sub(r"\3", command)
-    return re.sub(r"\\\r?\n", " ", command)
+    else:
+        command = BASH_HEREDOC.sub(r"\3", command)
+    command = COMMENTS[powershell].sub(lambda match: match.group(1) or "", command)
+    return re.sub(r"`\r?\n" if powershell else r"\\\r?\n", " ", command)
 
 
 def quoted_substitutions(command: str, powershell: bool) -> Iterator[str]:
@@ -397,13 +410,33 @@ def nested_script(program: str, arguments: list[str], powershell: bool) -> tuple
     return None
 
 
+def drop_powershell_assignment(words: list[str]) -> list[str]:
+    if words[1:2] in (["="], ["+="], ["-="]) and words[0].startswith("$"):
+        return words[2:]
+    joined = POWERSHELL_ASSIGNMENT.match(words[0])
+    if joined:
+        return [joined[1], *words[1:]] if joined[1] else words[1:]
+    return words
+
+
+def after_timeout(arguments: list[str]) -> list[str]:
+    while arguments and arguments[0].startswith("-"):
+        takes_value = arguments[0] in ("-k", "-s", "--kill-after", "--signal")
+        arguments = arguments[2 if takes_value else 1 :]
+    return arguments[1:]
+
+
 def check_words(session: Session, words: list[str], powershell: bool) -> None:
+    if powershell and words:
+        words = drop_powershell_assignment(words)
     while words and (words[0] in PREFIXES or ASSIGNMENT.match(words[0])):
         words = words[1:]
     if not words:
         return
     program = program_name(words[0])
-    if program == "xargs":
+    if program == "timeout":
+        check_words(session, after_timeout(words[1:]), powershell)
+    elif program == "xargs":
         git_at = [index for index, word in enumerate(words) if program_name(word) == "git"]
         if git_at:
             check_git(session, words[git_at[0] + 1 :])
@@ -418,7 +451,7 @@ def check_words(session: Session, words: list[str], powershell: bool) -> None:
 
 
 def check_script(session: Session, command: str, powershell: bool) -> None:
-    command = strip_literal_blocks(command, powershell)
+    command = strip_unexecuted_text(command, powershell)
     try:
         tokens = tokenize(command, powershell)
     except ValueError as error:

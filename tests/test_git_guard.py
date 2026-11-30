@@ -369,6 +369,96 @@ def test_guard_blocks_inline_aliases(checkouts: Checkouts) -> None:
     assert_blocked(guard(command, checkouts.feature), "inline git alias")
 
 
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize(
+    ("command", "reason"),
+    [
+        ("# don't lose changes\ngit reset --hard\n# that's all", "reset --hard"),
+        ("git status # what's here\ngit push origin main # we're done", "push to main"),
+        ("# note \\\ngit reset --hard", "reset --hard"),
+        ("echo a#b; git reset --hard", "reset --hard"),
+        ("git commit -m 'close # this'; git reset --hard", "reset --hard"),
+    ],
+)
+def test_guard_is_not_blinded_by_comments(
+    checkouts: Checkouts, tool: str, command: str, reason: str
+) -> None:
+    assert_blocked(guard(command, checkouts.feature, tool=tool), reason)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git status  # check the worktree's state",
+        "git push -u origin feature/current  # then open a PR into main",
+        "ls  # never; git reset --hard",
+        "(git status) #git clean -fd",
+    ],
+)
+def test_guard_ignores_comments(checkouts: Checkouts, command: str) -> None:
+    assert_allowed(guard(command, checkouts.feature))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git merge feature/current",
+        "git merge --no-ff -m 'merge' feature/current",
+        "git merge -n feature/current",
+        "git revert --no-edit HEAD",
+        "git cherry-pick feature/current",
+    ],
+)
+def test_guard_blocks_other_commits_on_main(checkouts: Checkouts, command: str) -> None:
+    assert_blocked(guard(command, checkouts.main), "commit on main")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git pull",
+        "git merge --ff-only origin/main",
+        "git merge --abort",
+        "git revert --abort",
+        "git revert --no-commit HEAD",
+        "git cherry-pick --quit",
+        "git cherry-pick -n feature/current",
+    ],
+)
+def test_guard_allows_updates_of_main_without_commit(checkouts: Checkouts, command: str) -> None:
+    assert_allowed(guard(command, checkouts.main))
+
+
+@pytest.mark.parametrize("command", ["git merge main", "git cherry-pick HEAD~1"])
+def test_guard_allows_other_commits_on_a_feature(checkouts: Checkouts, command: str) -> None:
+    assert_allowed(guard(command, checkouts.feature))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "timeout 60 git reset --hard",
+        "timeout -s KILL -k 5 20 git reset --hard",
+        "timeout --preserve-status 20 git reset --hard",
+        "timeout 30 bash -c 'git reset --hard'",
+    ],
+)
+def test_guard_looks_past_timeout(checkouts: Checkouts, command: str) -> None:
+    assert_blocked(guard(command, checkouts.feature), "reset --hard")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "$out = git reset --hard 2>&1",
+        "$out=git reset --hard",
+        "$script:log += git reset --hard",
+    ],
+)
+def test_guard_checks_assigned_powershell_output(checkouts: Checkouts, command: str) -> None:
+    assert_blocked(guard(command, checkouts.feature, tool="PowerShell"), "reset --hard")
+
+
 def test_guard_blocks_unreadable_git_commands(checkouts: Checkouts) -> None:
     assert_blocked(guard("git commit -m 'unclosed", checkouts.feature), "cannot read")
 
