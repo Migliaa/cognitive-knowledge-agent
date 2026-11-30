@@ -194,6 +194,9 @@ All these tests use throwaway repositories.
 
 ## Other checks
 
+Hook registration: `test_hooks_run_in_a_worktree_without_its_own_venv`,
+`test_hooks_prefer_the_venv_of_their_checkout`, `test_registered_hooks_exist`.
+
 Reading events: `test_selects_most_recent_window_bucket`, `test_bucket_id_override_wins`, `test_rejects_invalid_range`,
 `test_accepts_range_across_repeated_hour`, `test_rejects_range_reversed_by_repeated_hour`,
 `test_timestamps_are_normalised_to_utc`, `test_models_normalise_to_utc`,

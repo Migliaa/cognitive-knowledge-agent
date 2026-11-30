@@ -17,7 +17,7 @@
       {
         "matcher": "Edit|Write",
         "hooks": [
-          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/enforce-sdd.py\"" }
+          { "type": "command", "command": "py=\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\"; [ -x \"$py\" ] || py=\"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir)/../.venv/Scripts/python.exe\"; \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/enforce-sdd.py\"" }
         ]
       }
     ],
@@ -25,14 +25,14 @@
       {
         "matcher": "Edit|Write",
         "hooks": [
-          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/post_edit_quality.py\"" }
+          { "type": "command", "command": "py=\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\"; [ -x \"$py\" ] || py=\"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir)/../.venv/Scripts/python.exe\"; \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/post_edit_quality.py\"" }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop_tests.py\"" }
+          { "type": "command", "command": "py=\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\"; [ -x \"$py\" ] || py=\"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir)/../.venv/Scripts/python.exe\"; \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop_tests.py\"" }
         ]
       }
     ]
