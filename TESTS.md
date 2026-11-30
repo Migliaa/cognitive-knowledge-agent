@@ -96,7 +96,7 @@ A hidden or unreadable folder is listed once, without its files.
 - `test_selects_supported_files` — `.md` and `.txt` in any case and folder are read, others are listed
 - `test_decoding_failures_are_skipped` — not UTF-8 or cannot be opened *(edge)*
 - `test_unlistable_folder_is_skipped` — a folder that cannot be opened *(edge)*
-- `test_malformed_headers_are_skipped` — unclosed header, unknown or repeated key, bad value or date *(edge)*
+- `test_malformed_headers_are_skipped` — unclosed header, stray line, repeated key, bad value or date *(edge)*
 - `test_empty_after_cleaning_is_skipped` — nothing left once blank and invisible characters go *(edge)*
 - `test_missing_root_raises` — no inbox folder, or a file in its place, is an error *(edge)*
 
@@ -104,6 +104,8 @@ A hidden or unreadable folder is listed once, without its files.
 
 - `test_header_is_parsed` — both date forms, either line ending, header kept out of the body
 - `test_header_fallbacks` — path, modification time, first heading or file name, key by key *(edge)*
+- `test_other_header_keys_are_ignored` — further keys with indented values and lists change nothing *(edge)*
+- `test_quotes_around_header_values_are_removed` — one matching pair only *(edge)*
 
 ### P13 — Cleaning changes only spacing, invisible characters and accent encoding
 

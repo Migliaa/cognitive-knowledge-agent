@@ -13,6 +13,7 @@ from cognitive_agent.ingestion.models import FrozenModel, UtcDatetime
 _SUPPORTED_SUFFIXES = frozenset({".md", ".txt"})
 _HEADER_FENCE = "---"
 _HEADER_KEYS = frozenset({"source", "date", "title"})
+_KEY_LINE = re.compile(r"(?P<key>[\w-]+):(?:\s(?P<value>.*))?")
 _DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -125,18 +126,39 @@ def _split_header(content: str) -> tuple[dict[str, str], str]:
     lines = normalize_line_endings(content).split("\n")
     if lines[0] != _HEADER_FENCE:
         return {}, content
-    header: dict[str, str] = {}
     for number, line in enumerate(lines[1:], start=1):
         if line == _HEADER_FENCE:
-            return header, "\n".join(lines[number + 1 :])
-        if not line.strip():
+            return _parse_header(lines[1:number]), "\n".join(lines[number + 1 :])
+    raise _MalformedHeaderError
+
+
+def _parse_header(lines: list[str]) -> dict[str, str]:
+    header: dict[str, str] = {}
+    ignoring = False
+    for line in lines:
+        if not line.strip() or (ignoring and _continues_value(line)):
             continue
-        key, separator, value = line.partition(": ")
-        value = value.strip()
-        if not separator or key not in _HEADER_KEYS or key in header or not value:
+        match = _KEY_LINE.fullmatch(line)
+        if match is None:
+            raise _MalformedHeaderError
+        key = match["key"]
+        ignoring = key not in _HEADER_KEYS
+        if ignoring:
+            continue
+        value = _unquote((match["value"] or "").strip()).strip()
+        if key in header or not value:
             raise _MalformedHeaderError
         header[key] = value
-    raise _MalformedHeaderError
+    return header
+
+
+def _continues_value(line: str) -> bool:
+    return line.startswith((" ", "\t", "- ")) or line == "-"
+
+
+def _unquote(value: str) -> str:
+    quoted = len(value) > 1 and value[0] == value[-1] and value[0] in "\"'"
+    return value[1:-1] if quoted else value
 
 
 def _parse_date(value: str) -> datetime:

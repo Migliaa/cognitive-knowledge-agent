@@ -163,7 +163,7 @@ def test_every_file_is_listed_exactly_once(inbox: Path) -> None:
         "c.txt": "Other.",
         "d.pdf": "Format.",
         "e.md": "   \n",
-        "f.md": "---\nunknown: 1\n---\nText.",
+        "f.md": "---\ntitle: Never closed",
         "g.md": b"\xff\xfe",
         ".h.md": "Hidden.",
     }
@@ -211,8 +211,16 @@ def test_header_is_parsed(inbox: Path, written: str, expected: datetime, newline
     "header",
     [
         "title: Never closed",
-        "author: Someone\n---",
         "title: One\ntitle: Two\n---",
+        "title: One\n  continued\n---",
+        "tags: a\ntitle: One\n- item\n---",
+        "  indented: first\n---",
+        "- item first\n---",
+        "tags: a\n-no space after the dash\n---",
+        "tags: [a]\njust words\n---",
+        "In short: a sentence\n---",
+        'title: ""\n---',
+        'source: "  "\n---',
         "title: \n---",
         "title:\n---",
         "title:Missing space\n---",
@@ -232,6 +240,57 @@ def test_malformed_headers_are_skipped(inbox: Path, header: str) -> None:
 
     assert read_files(result) == ["good.md"]
     assert reasons(result) == {"bad.md": SkipReason.MALFORMED_HEADER}
+
+
+def test_other_header_keys_are_ignored(inbox: Path) -> None:
+    lines = [
+        "---",
+        "title: Kept title",
+        "description: A guide: with a colon",
+        "tags: [context, advanced]",
+        "tags: repeated",
+        "author:",
+        '- "[[Someone]]"',
+        "  - nested",
+        "",
+        "-",
+        "reading-time_2:\t5",
+        "summary: |",
+        "  title: not this one",
+        "\tdate: not this one either",
+        "source: https://example.com",
+        "---",
+        "Body.",
+    ]
+    write(inbox, "export.md", "\n".join(lines))
+
+    text = only_text(prepare_inbox(inbox))
+
+    assert (text.title, text.source, text.date) == ("Kept title", "https://example.com", MODIFIED)
+    assert text.body == "Body."
+
+
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        ('"Double"', "Double"),
+        ("'Single'", "Single"),
+        ('" spaced "', "spaced"),
+        ('""Twice""', '"Twice"'),
+        ('"Open only', '"Open only'),
+        ("\"Mixed'", "\"Mixed'"),
+        ('A "word" inside', 'A "word" inside'),
+        ('"', '"'),
+    ],
+)
+def test_quotes_around_header_values_are_removed(inbox: Path, written: str, expected: str) -> None:
+    header = f"title: {written}\nsource: {written}\ndate: '2025-01-02'"
+    write(inbox, "note.md", f"---\n{header}\n---\nBody.")
+
+    text = only_text(prepare_inbox(inbox))
+
+    assert (text.title, text.source) == (expected, expected)
+    assert text.date == datetime(2025, 1, 2, tzinfo=UTC)
 
 
 def test_header_fallbacks(inbox: Path) -> None:
