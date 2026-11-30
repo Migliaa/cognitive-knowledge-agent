@@ -38,7 +38,7 @@ simulated with `httpx.MockTransport`. Durations use the default thresholds unles
 | R30 | S `test_session_ends_at_last_kept_visit` | A 5 min followed by B 25 min gives an A session ending after 5 min. `start`, `end`, `visits`, `active_duration` and session order match. |
 | R31 | S `test_page_times` | A grouped session lists each title once, in order of first appearance, with correct totals; a per-page session has one page. |
 | R32 | S `test_discarded_totals_balance`, `test_rapid_alternation_is_reported_as_discarded` | The equality holds with overlaps and zero durations. Alternation of 15 s stays gives no session, with the full time and the number of stays as discarded. |
-| R33 | C, A, S `test_rejects_negative_values` | `ValueError` for each parameter. |
+| R33 | C `test_rejects_negative_margin`, A `test_rejects_negative_tolerance`, S `test_rejects_negative_thresholds` | `ValueError` for each parameter. |
 | R34 | `.venv/Scripts/pytest -x -q` with ActivityWatch closed, plus an autouse fixture in C that fails on socket connection | All tests pass. |
 
 ## Local check

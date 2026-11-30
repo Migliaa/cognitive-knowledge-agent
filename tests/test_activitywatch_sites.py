@@ -200,6 +200,6 @@ def test_attribution_is_independent_of_input_order() -> None:
             assert attribute_sites(shuffled, shuffled_web) == expected
 
 
-def test_rejects_negative_values() -> None:
+def test_rejects_negative_tolerance() -> None:
     with pytest.raises(ValueError, match="tolerance"):
         attribute_sites([], [], tolerance=timedelta(microseconds=-1))

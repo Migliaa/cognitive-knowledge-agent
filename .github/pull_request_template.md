@@ -1,29 +1,37 @@
-<!-- Keep the body to about 30–40 lines, not counting collapsed <details> blocks. -->
+<!-- Most important first. Keep the body to about 30–40 lines, not counting collapsed <details>
+blocks. Links to specs point to the head commit; drop them if the PR has no feature spec. -->
 
 ## Problem
 
-<!-- What is broken or missing, and for whom. -->
+<!-- 1–2 sentences: what this PR solves and why now. -->
 
 ## Solution
 
-<!-- What this PR changes and why this approach over the alternatives. Link plan.md for detail. -->
+<!-- Open with 2–3 sentences of plain prose on how the system behaves, with no file names or
+requirement IDs. -->
+
+### Architecture & Key Choices
+
+<!-- 2–4 short bullets, then a link to plan.md. -->
+
+-
 
 ## Acceptance Criteria
 
-<!-- The high-level criteria of the linked issue, one checkbox each. For a feature, link
-specs/features/<name>/requirements.md at the head commit instead of copying its requirements. -->
+<!-- 3–5 outcomes at the level of the linked issue, one checkbox each, then a link to
+requirements.md. -->
 
 - [ ]
 
 ## Out of Scope
 
-<!-- What this PR deliberately does not do. -->
+<!-- One line. -->
 
-## Verification Artifacts
+## Verification
 
-<!-- Command results in brief, and which checks predate later changes. Long output and tables go
-in a <details> block. For a feature, map every requirement to its evidence in the block below;
-otherwise delete the block. -->
+<!-- Commands with their result, the test count, and which checks predate later changes. Long
+output and matrices go in a <details> block; for a feature, map every requirement to its evidence
+there, otherwise delete the block. -->
 
 <details>
 <summary>Requirement-to-test matrix</summary>
@@ -33,6 +41,4 @@ otherwise delete the block. -->
 
 </details>
 
-## Linked Issue
-
-Closes #
+Closes #<issue-number>
