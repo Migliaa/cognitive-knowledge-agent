@@ -174,6 +174,9 @@ Git guardrail hook, on throwaway repositories: `test_guard_allows_creation_from_
 `test_guard_follows_directory_changes`, `test_guard_reads_the_branch_of_the_target_directory`,
 `test_guard_keeps_the_old_branch_after_an_unchained_cd`, `test_guard_checks_powershell_commands`,
 `test_guard_ignores_powershell_here_strings`, `test_guard_blocks_unreadable_git_commands`,
+`test_guard_looks_inside_nested_shells`, `test_guard_looks_inside_powershell_expressions`,
+`test_guard_keeps_the_simulated_branch_in_a_nested_shell`, `test_guard_expands_configured_aliases`,
+`test_guard_stops_on_a_recursive_alias`, `test_guard_blocks_inline_aliases`,
 `test_guard_allows_unreadable_commands_without_git`, `test_guard_allows_payload_without_command`.
 
 Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
@@ -196,8 +199,8 @@ Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
 - A file or folder swapped for a link after it was listed and before it is opened is followed.
   Doing so takes write access to `inbox/` during a run.
 
-- The Git guardrail reads command text and stops mistakes, not evasion: Git run by a script, an
-  alias, `bash -c` or inside a quoted `$(...)` is not seen, and a heredoc fed to a shell is skipped.
+- The Git guardrail reads command text and stops mistakes, not evasion: Git run by a script file or
+  another program, or named through a variable, is not seen, and a heredoc fed to a shell is skipped.
   The worktree check trusts the branch creation record, so a later rebase onto another branch is
   not reported.
 

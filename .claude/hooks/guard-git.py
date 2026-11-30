@@ -19,6 +19,16 @@ BASH_HEREDOC = re.compile(
     re.DOTALL | re.MULTILINE,
 )
 POWERSHELL_HERE_STRING = re.compile(r"@(['\"])\r?\n.*?\r?\n\1@", re.DOTALL)
+QUOTED_SPANS = {
+    False: re.compile(r"""\\.|'[^']*'|"((?:\\.|[^"\\])*)\"""", re.DOTALL),
+    True: re.compile(r"""`.|'[^']*'|"((?:`.|[^"`])*)\"""", re.DOTALL),
+}
+SUBSTITUTION = r"\$\(((?:[^()]|\([^()]*\))*)\)"
+SUBSTITUTIONS = {
+    False: re.compile(rf"(?<!\\){SUBSTITUTION}|(?<!\\)`((?:\\.|[^`\\])*)`"),
+    True: re.compile(rf"(?<!`){SUBSTITUTION}"),
+}
+POSIX_SHELLS = {"bash", "dash", "sh", "zsh"}
 ASSIGNMENT = re.compile(r"^\w+=")
 PREFIXES = {
     "!",
@@ -131,6 +141,7 @@ class Session:
         self.directory = directory
         self.branches = {current_branch(directory)}
         self.earlier: set[str] = set()
+        self.expanded_aliases: set[str] = set()
 
     def move_to(self, branch: str) -> None:
         self.earlier |= self.branches
@@ -277,6 +288,8 @@ def check_git(session: Session, arguments: list[str]) -> None:
         option, arguments = arguments[0], arguments[1:]
         if option in GLOBAL_OPTIONS_WITH_VALUE and arguments:
             value, arguments = arguments[0], arguments[1:]
+            if option == "-c" and value.lower().startswith("alias."):
+                raise Blocked("an inline git alias hides the command. Run the git command itself.")
             if option == "-C":
                 directory = resolve_directory(directory, value)
     if not arguments:
@@ -297,15 +310,39 @@ def check_git(session: Session, arguments: list[str]) -> None:
         check_reset(rest)
     elif command == "clean":
         check_clean(rest)
+    else:
+        check_alias(session, directory, command, rest)
+
+
+def check_alias(session: Session, directory: Path, name: str, arguments: list[str]) -> None:
+    if name in session.expanded_aliases:
+        return
+    alias = git_output(directory, "config", "--get", f"alias.{name}")
+    if not alias:
+        return
+    session.expanded_aliases.add(name)
+    if alias.startswith("!"):
+        check_script(session, " ".join([alias[1:], *arguments]), powershell=False)
+    else:
+        check_git(session, ["-C", str(directory), *shlex.split(alias), *arguments])
+    session.expanded_aliases.discard(name)
+
+
+def strip_literal_blocks(command: str, powershell: bool) -> str:
+    if powershell:
+        command = POWERSHELL_HERE_STRING.sub("''", command)
+        return re.sub(r"`\r?\n", " ", command)
+    command = BASH_HEREDOC.sub(r"\3", command)
+    return re.sub(r"\\\r?\n", " ", command)
+
+
+def quoted_substitutions(command: str, powershell: bool) -> Iterator[str]:
+    for span in QUOTED_SPANS[powershell].finditer(command):
+        for match in SUBSTITUTIONS[powershell].finditer(span.group(1) or ""):
+            yield next(group for group in match.groups() if group is not None)
 
 
 def tokenize(command: str, powershell: bool) -> list[str]:
-    if powershell:
-        command = POWERSHELL_HERE_STRING.sub("''", command)
-        command = re.sub(r"`\r?\n", " ", command)
-    else:
-        command = BASH_HEREDOC.sub(r"\3", command)
-        command = re.sub(r"\\\r?\n", " ", command)
     lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -345,7 +382,43 @@ def program_name(word: str) -> str:
     return re.split(r"[\\/]", word)[-1].lower().removesuffix(".exe")
 
 
-def check_command(command: str, directory: Path, powershell: bool) -> None:
+def nested_script(program: str, arguments: list[str], powershell: bool) -> tuple[str, bool] | None:
+    if program == "eval":
+        return " ".join(arguments), powershell
+    if program in ("iex", "invoke-expression"):
+        return " ".join(word for word in arguments if not word.startswith("-")), True
+    for index, argument in enumerate(arguments):
+        if program in POSIX_SHELLS and re.fullmatch(r"-[a-z]*c", argument):
+            return " ".join(arguments[index + 1 : index + 2]), False
+        if program in ("powershell", "pwsh") and argument.lower() in ("-c", "-command"):
+            return " ".join(arguments[index + 1 :]), True
+        if program == "cmd" and argument.lower() in ("/c", "//c"):
+            return " ".join(arguments[index + 1 :]), True
+    return None
+
+
+def check_words(session: Session, words: list[str], powershell: bool) -> None:
+    while words and (words[0] in PREFIXES or ASSIGNMENT.match(words[0])):
+        words = words[1:]
+    if not words:
+        return
+    program = program_name(words[0])
+    if program == "xargs":
+        git_at = [index for index, word in enumerate(words) if program_name(word) == "git"]
+        if git_at:
+            check_git(session, words[git_at[0] + 1 :])
+    elif program == "git":
+        check_git(session, words[1:])
+    elif program in DIRECTORY_COMMANDS and len(words) > 1:
+        session.change_directory(words[-1])
+    else:
+        nested = nested_script(program, words[1:], powershell)
+        if nested:
+            check_script(session, *nested)
+
+
+def check_script(session: Session, command: str, powershell: bool) -> None:
+    command = strip_literal_blocks(command, powershell)
     try:
         tokens = tokenize(command, powershell)
     except ValueError as error:
@@ -354,18 +427,12 @@ def check_command(command: str, directory: Path, powershell: bool) -> None:
                 f"cannot read this git command ({error}). Run git on its own, with balanced quotes."
             ) from error
         return
-    session = Session(directory)
+    for inner in quoted_substitutions(command, powershell):
+        check_script(Session(session.directory), inner, powershell)
     for chained, words in split_commands(tokens):
         if not chained:
             session.break_chain()
-        while words and (words[0] in PREFIXES or ASSIGNMENT.match(words[0])):
-            words = words[1:]
-        if not words:
-            continue
-        if program_name(words[0]) == "git":
-            check_git(session, words[1:])
-        elif words[0].lower() in DIRECTORY_COMMANDS and len(words) > 1:
-            session.change_directory(words[-1])
+        check_words(session, words, powershell)
 
 
 def main() -> int:
@@ -380,7 +447,7 @@ def main() -> int:
         return 0
     directory = Path(payload.get("cwd") or Path.cwd())
     try:
-        check_command(command, directory, payload.get("tool_name") == "PowerShell")
+        check_script(Session(directory), command, payload.get("tool_name") == "PowerShell")
     except Blocked as blocked:
         print(f"Git guardrail: {blocked}", file=sys.stderr)
         return 2

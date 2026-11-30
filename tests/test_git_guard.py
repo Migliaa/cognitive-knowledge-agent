@@ -240,6 +240,14 @@ def test_guard_blocks_forced_clean(checkouts: Checkouts, command: str) -> None:
         "gh pr create --body \"$(cat <<'EOF'\n; git reset --hard\nEOF\n)\"",
         "echo git reset --hard",
         "ls # it is fine",
+        "cat > notes.md <<'EOF'\ngit reset --hard\nEOF",
+        "echo 'never run $(git reset --hard)'",
+        "git commit -m 'docs: explain `git reset --hard`'",
+        'git commit -m "docs: explain \\`git reset --hard\\`"',
+        'echo "$(git rev-parse HEAD)"',
+        'bash -c "echo hello"',
+        "bash script.sh",
+        "git unknown-command",
         "",
     ],
 )
@@ -291,6 +299,74 @@ def test_guard_ignores_powershell_here_strings(checkouts: Checkouts) -> None:
     command = "git commit -m @'\nit's about\ngit reset --hard\n'@"
 
     assert_allowed(guard(command, checkouts.feature, tool="PowerShell"))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'bash -c "git reset --hard"',
+        "sh -lc 'cd . && git reset --hard'",
+        'eval "git reset --hard"',
+        "echo HEAD | xargs git reset --hard",
+        'echo "$(git reset --hard)"',
+        'echo "done: `git reset --hard`"',
+        'pwsh -NoProfile -Command "git reset --hard"',
+        "cmd //c git reset --hard",
+    ],
+)
+def test_guard_looks_inside_nested_shells(checkouts: Checkouts, command: str) -> None:
+    assert_blocked(guard(command, checkouts.feature), "reset --hard")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'Invoke-Expression "git reset --hard"',
+        "iex 'git reset --hard'",
+        'Write-Host "$(git reset --hard)"',
+    ],
+)
+def test_guard_looks_inside_powershell_expressions(checkouts: Checkouts, command: str) -> None:
+    assert_blocked(guard(command, checkouts.feature, tool="PowerShell"), "reset --hard")
+
+
+def test_guard_keeps_the_simulated_branch_in_a_nested_shell(checkouts: Checkouts) -> None:
+    command = 'git switch main && bash -c "git commit -m x"'
+
+    assert_blocked(guard(command, checkouts.feature), "commit on main")
+
+
+@pytest.mark.parametrize(
+    ("aliases", "command"),
+    [
+        ({"wipe": "reset --hard"}, "git wipe"),
+        ({"wipe": "reset"}, "git wipe --hard"),
+        ({"wipe": "!git reset --hard"}, "git wipe"),
+        ({"wipe": "nuke", "nuke": "reset --hard"}, "git wipe"),
+    ],
+)
+def test_guard_expands_configured_aliases(
+    checkouts: Checkouts, tmp_path: Path, aliases: dict[str, str], command: str
+) -> None:
+    repository = new_repository(tmp_path / "aliased")
+    for name, value in aliases.items():
+        git(repository, "config", f"alias.{name}", value)
+
+    assert_blocked(guard(command, repository), "reset --hard")
+
+
+@pytest.mark.parametrize("value", ["loop", "!git loop"])
+def test_guard_stops_on_a_recursive_alias(checkouts: Checkouts, tmp_path: Path, value: str) -> None:
+    repository = new_repository(tmp_path / "looping")
+    git(repository, "config", "alias.loop", value)
+
+    assert_allowed(guard("git loop", repository))
+
+
+def test_guard_blocks_inline_aliases(checkouts: Checkouts) -> None:
+    command = "git -c alias.wipe='reset --hard' wipe"
+
+    assert_blocked(guard(command, checkouts.feature), "inline git alias")
 
 
 def test_guard_blocks_unreadable_git_commands(checkouts: Checkouts) -> None:
