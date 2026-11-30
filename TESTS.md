@@ -165,6 +165,35 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 `test_subpackage_is_importable`, `test_map_names_every_test`,
 `test_map_check_reads_first_capture_group`.
 
+Git guardrail hook, on throwaway repositories: `test_guard_allows_creation_from_main`,
+`test_guard_allows_main_as_explicit_base`, `test_guard_blocks_creation_from_feature_branch`,
+`test_guard_blocks_another_base_while_on_main`, `test_guard_blocks_commit_on_main`,
+`test_guard_blocks_commit_on_master`, `test_guard_blocks_push_from_main`,
+`test_guard_blocks_push_naming_main`, `test_guard_blocks_force_push_to_main`,
+`test_guard_blocks_hard_reset`, `test_guard_blocks_forced_clean`, `test_guard_allows_safe_commands`,
+`test_guard_follows_directory_changes`, `test_guard_reads_the_branch_of_the_target_directory`,
+`test_guard_keeps_the_old_branch_after_an_unchained_cd`, `test_guard_checks_powershell_commands`,
+`test_guard_ignores_powershell_here_strings`, `test_guard_blocks_unreadable_git_commands`,
+`test_guard_looks_inside_nested_shells`, `test_guard_looks_inside_powershell_expressions`,
+`test_guard_keeps_the_simulated_branch_in_a_nested_shell`, `test_guard_expands_configured_aliases`,
+`test_guard_stops_on_a_recursive_alias`, `test_guard_blocks_inline_aliases`,
+`test_guard_is_not_blinded_by_comments`, `test_guard_ignores_comments`,
+`test_guard_blocks_other_commits_on_main`, `test_guard_allows_updates_of_main_without_commit`,
+`test_guard_allows_other_commits_on_a_feature`, `test_guard_looks_past_timeout`,
+`test_guard_checks_assigned_powershell_output`, `test_guard_reads_powershell_block_comments`,
+`test_guard_sees_comments_after_an_escaped_quote`,
+`test_guard_allows_unreadable_commands_without_git`, `test_guard_allows_payload_without_command`.
+
+Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
+`test_worktree_check_is_silent_outside_a_repository`, `test_worktree_check_accepts_branch_from_main`,
+`test_worktree_check_accepts_branch_after_main_moves`,
+`test_worktree_check_accepts_a_branch_with_a_child`, `test_worktree_check_accepts_main_itself`,
+`test_worktree_check_warns_about_branch_from_a_feature`,
+`test_worktree_check_warns_about_existing_stacked_branch`,
+`test_worktree_check_accepts_own_remote_branch`,
+`test_worktree_check_warns_about_detached_commit_off_main`,
+`test_worktree_check_warns_when_main_is_missing`.
+
 ## Not covered
 
 - A real ActivityWatch server and the quality of site assignment: checked by hand on the author's
@@ -174,6 +203,13 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 - File links and junctions are tested on Windows; elsewhere a folder symlink replaces the junction.
 - A file or folder swapped for a link after it was listed and before it is opened is followed.
   Doing so takes write access to `inbox/` during a run.
+
+- The Git guardrail reads command text and stops mistakes, not evasion: Git run by a script file or
+  another program, or named through a variable, is not seen, a heredoc fed to a shell is skipped, and
+  contradictory options such as `merge --ff-only --no-ff` are not resolved. Bash `$'...'` quotes
+  and comments inside backticks can hide the commands that follow.
+  The worktree check trusts the branch creation record, so a later rebase onto another branch is
+  not reported.
 
 ## Mutation check
 
@@ -207,4 +243,17 @@ Survivor, caught after the change:
 
 2026-11-30 · files: `inbox.py`, `cleaning.py`, entry selection and fence reading after the pull
 request review, code as in 50165e8 · 10 mutations, all caught.
+
+2026-11-30 · files: `guard-git.py`, `check-worktree-base.py` in `.claude/hooks/` · 22 mutations on
+the first version, 21 caught on the first run; 8 on the checks added after it, code as in 45be869,
+all caught.
+
+2026-11-30 · file: `guard-git.py`, checks added after the pull request review, code as in cf93335
+(9 mutations, all caught) and then comment scanning and wrappers, as in 3f124ac (10 mutations,
+7 caught on the first run; the 3 survivors are caught by new cases).
+
+Survivor of the first run, caught after the change:
+
+- `guard-git.py`, heredoc bodies kept → added an unquoted heredoc case to
+  `test_guard_allows_safe_commands`.
 
