@@ -1,5 +1,4 @@
 import json
-import socket
 import traceback
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone, tzinfo
@@ -28,15 +27,7 @@ MARKER = "-".join(["zz", "recorded", "value"])
 Handler = Callable[[httpx.Request], httpx.Response]
 Call = Callable[[ActivityWatchClient], FetchResult | WebFetchResult]
 
-
-@pytest.fixture(autouse=True)
-def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse(*arguments: object, **options: object) -> NoReturn:
-        raise AssertionError("tests must not open network connections")
-
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
-    monkeypatch.setattr(socket, "create_connection", refuse)
+pytestmark = pytest.mark.usefixtures("refuse_network")
 
 
 def bucket(

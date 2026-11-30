@@ -10,6 +10,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 - Assignment of a site to browser window events from the web watcher's titles and times, leaving ambiguous events without one.
 - Aggregation of events into work sessions with per-page times, optional grouping by site and a report of the discarded time.
 - Test map in `TESTS.md`, checked by the test suite, linking each guaranteed property to its tests.
+- Ingestion of the `.md` and `.txt` files in `inbox/` into texts with source, date and title, taken from an optional header, where other keys are ignored, or else from the file, without changing the files or using the network.
+- Reason for every skipped file: unsupported format, hidden, link, not UTF-8, unreadable, malformed header or empty.
+- Conservative cleaning that leaves code blocks untouched, and merging of files with the same cleaned text under one identifier that lists them all.
+- Splitting of long texts into sections along headings, paragraphs and sentences, with the enclosing headings and, after a cut not placed before a heading, the previous sentences as separate context.
 
 ### Changed
 
