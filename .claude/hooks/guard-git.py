@@ -474,7 +474,6 @@ def check_words(session: Session, words: list[str], powershell: bool) -> None:
         for index, word in enumerate(words[1:], start=1):
             if program_name(word) in WRAPPABLE:
                 check_words(session, words[index:], powershell)
-                break
     elif program == "git":
         check_git(session, words[1:])
     elif program in DIRECTORY_COMMANDS and len(words) > 1:

@@ -181,6 +181,7 @@ Git guardrail hook, on throwaway repositories: `test_guard_allows_creation_from_
 `test_guard_blocks_other_commits_on_main`, `test_guard_allows_updates_of_main_without_commit`,
 `test_guard_allows_other_commits_on_a_feature`, `test_guard_looks_past_timeout`,
 `test_guard_checks_assigned_powershell_output`, `test_guard_reads_powershell_block_comments`,
+`test_guard_sees_comments_after_an_escaped_quote`,
 `test_guard_allows_unreadable_commands_without_git`, `test_guard_allows_payload_without_command`.
 
 Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
@@ -205,7 +206,8 @@ Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
 
 - The Git guardrail reads command text and stops mistakes, not evasion: Git run by a script file or
   another program, or named through a variable, is not seen, a heredoc fed to a shell is skipped, and
-  contradictory options such as `merge --ff-only --no-ff` are not resolved.
+  contradictory options such as `merge --ff-only --no-ff` are not resolved. Bash `$'...'` quotes
+  and comments inside backticks can hide the commands that follow.
   The worktree check trusts the branch creation record, so a later rebase onto another branch is
   not reported.
 
@@ -246,7 +248,11 @@ request review, code as in 50165e8 · 10 mutations, all caught.
 the first version, 21 caught on the first run; 8 on the checks added after it, code as in 45be869,
 all caught.
 
-Survivor, caught after the change:
+2026-11-30 · file: `guard-git.py`, checks added after the pull request review, code as in cf93335
+(9 mutations, all caught) and then comment scanning and wrappers, as in 3f124ac (10 mutations,
+7 caught on the first run; the 3 survivors are caught by new cases).
+
+Survivor of the first run, caught after the change:
 
 - `guard-git.py`, heredoc bodies kept → added an unquoted heredoc case to
   `test_guard_allows_safe_commands`.

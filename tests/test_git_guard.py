@@ -381,6 +381,7 @@ def test_guard_blocks_inline_aliases(checkouts: Checkouts) -> None:
         ('git commit -m "$(echo "fix #12")" && git push origin main', "push to main"),
         ('echo "$(printf "a # b")"; git reset --hard', "reset --hard"),
         ('echo "$(date) # text"; git reset --hard', "reset --hard"),
+        ("echo 'a' # don't\ngit reset --hard\n# that's all", "reset --hard"),
     ],
 )
 def test_guard_is_not_blinded_by_comments(
@@ -401,6 +402,17 @@ def test_guard_is_not_blinded_by_comments(
 )
 def test_guard_ignores_comments(checkouts: Checkouts, command: str) -> None:
     assert_allowed(guard(command, checkouts.feature))
+
+
+@pytest.mark.parametrize(("tool", "escape"), [("Bash", "\\"), ("PowerShell", "`")])
+def test_guard_sees_comments_after_an_escaped_quote(
+    checkouts: Checkouts, tool: str, escape: str
+) -> None:
+    command = f"echo {escape}\" # don't\ngit reset --hard\n# that's all {escape}\""
+
+    result = guard(command, checkouts.feature, tool=tool)
+
+    assert result.returncode == 2, result.stderr
 
 
 def test_guard_reads_powershell_block_comments(checkouts: Checkouts) -> None:
@@ -454,6 +466,7 @@ def test_guard_allows_other_commits_on_a_feature(checkouts: Checkouts, command: 
         "timeout --preserve-status 20 git reset --hard",
         "timeout -vk 5 10 git reset --hard",
         "timeout 30 bash -c 'git reset --hard'",
+        "echo HEAD | xargs -I git git reset --hard",
     ],
 )
 def test_guard_looks_past_timeout(checkouts: Checkouts, command: str) -> None:
@@ -467,6 +480,7 @@ def test_guard_looks_past_timeout(checkouts: Checkouts, command: str) -> None:
         "$out=git reset --hard",
         "$script:log += git reset --hard",
         "$a = $b = git reset --hard",
+        "$a=$b=git reset --hard",
     ],
 )
 def test_guard_checks_assigned_powershell_output(checkouts: Checkouts, command: str) -> None:
