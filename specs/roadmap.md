@@ -34,6 +34,8 @@ Pass thresholds for M4 are written in its spec before the first evaluation run.
 - Chrome extension for web highlights
 - YouTube transcripts
 - Approval through Telegram
+- Header completion: when an inbox text lacks source, date or title, the curator infers them and
+  writes them in the note it creates; inbox files stay unchanged
 - ActivityWatch as a passive context trigger: work in selected apps or pages (for example PDF,
   Notion, Gemini, IDE; selectable later) activates a capture agent that extracts relevant
   information without manual highlighting, after a validity and correctness check, and writes it
