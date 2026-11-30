@@ -181,7 +181,7 @@ Survivors, both caught after the change:
 - `sites.py`, a neighbour's given domain passed on → added `test_given_domain_is_not_passed_on`.
 
 2026-11-30 · files: `inbox.py`, `markdown.py` in `ingestion/`, `cleaning.py`, `sections.py` in
-`processing/`, not yet committed, on top of 03a035f · 29 hand-made mutations, 25 caught on the first
+`processing/`, code as in 01a132f · 29 hand-made mutations, 25 caught on the first
 run.
 
 Survivors, all caught after the change:
