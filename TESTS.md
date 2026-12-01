@@ -141,7 +141,61 @@ Inside code blocks only line endings change, and cleaning twice gives the same r
 - `test_context_after_every_forced_cut` — also when a cut falls inside a word *(edge)*
 - `test_no_context_at_headings` — none at the start or before a heading *(edge)*
 
+### P17 — Forbidden Git commands are refused in the covered forms, and a worktree started from a wrong base is reported
+
+All these tests use throwaway repositories.
+
+- `test_guard_blocks_creation_from_feature_branch` — no explicit base on a feature branch, also after an unsure switch *(edge)*
+- `test_guard_blocks_another_base_while_on_main` — a named base other than `main` *(edge)*
+- `test_guard_allows_creation_from_main` — no base named while on `main`
+- `test_guard_allows_main_as_explicit_base` — `main` or `origin/main` named from a feature branch
+- `test_guard_blocks_commit_on_main` — also behind prefixes and after an unsure switch *(edge)*
+- `test_guard_blocks_commit_on_master` — `master` is protected too
+- `test_guard_blocks_other_commits_on_main` — merge, revert and cherry-pick *(edge)*
+- `test_guard_allows_updates_of_main_without_commit` — pull, fast-forward and aborts *(edge)*
+- `test_guard_allows_other_commits_on_a_feature` — merge and cherry-pick elsewhere
+- `test_guard_blocks_push_from_main` — no branch named while on `main` *(edge)*
+- `test_guard_blocks_push_naming_main` — every way of naming it as destination *(edge)*
+- `test_guard_blocks_force_push_to_main` — force options and a `+` before the branch
+- `test_guard_blocks_hard_reset` — also shortened, chained or split over lines *(edge)*
+- `test_guard_blocks_forced_clean` — any forced clean
+- `test_guard_allows_safe_commands` — look-alikes, quoted text and heredocs pass *(edge)*
+- `test_guard_follows_directory_changes` — the branch is read where Git will run
+- `test_guard_reads_the_branch_of_the_target_directory` — a feature folder entered from `main`
+- `test_guard_keeps_the_old_branch_after_an_unchained_cd` — the move may have failed *(edge)*
+- `test_guard_looks_inside_nested_shells` — another shell, `eval` and quoted substitutions *(edge)*
+- `test_guard_looks_inside_powershell_expressions` — the PowerShell forms of the same *(edge)*
+- `test_guard_keeps_the_simulated_branch_in_a_nested_shell` — an earlier switch still counts
+- `test_guard_looks_past_timeout` — Git started through `timeout` or `xargs` *(edge)*
+- `test_guard_expands_configured_aliases` — plain, shell and chained aliases *(edge)*
+- `test_guard_stops_on_a_recursive_alias` — an alias naming itself ends the check *(edge)*
+- `test_guard_blocks_inline_aliases` — an alias defined in the command itself
+- `test_guard_is_not_blinded_by_comments` — apostrophes and `#` do not hide later commands *(edge)*
+- `test_guard_ignores_comments` — commented text blocks nothing *(edge)*
+- `test_guard_sees_comments_after_an_escaped_quote` — an escaped quote opens no text *(edge)*
+- `test_guard_reads_powershell_block_comments` — hidden and commented commands *(edge)*
+- `test_guard_checks_powershell_commands` — PowerShell syntax and paths
+- `test_guard_ignores_powershell_here_strings` — their text is not run *(edge)*
+- `test_guard_checks_assigned_powershell_output` — output kept in a variable *(edge)*
+- `test_guard_blocks_unreadable_git_commands` — unbalanced quotes are refused *(edge)*
+- `test_guard_allows_unreadable_commands_without_git` — other commands pass *(edge)*
+- `test_guard_allows_payload_without_command` — input without a command blocks nothing *(edge)*
+- `test_worktree_check_warns_about_branch_from_a_feature` — created from another branch
+- `test_worktree_check_warns_about_existing_stacked_branch` — no creation record *(edge)*
+- `test_worktree_check_warns_about_detached_commit_off_main` — no branch, commit not on `main`
+- `test_worktree_check_warns_when_main_is_missing` — nothing to compare with *(edge)*
+- `test_worktree_check_accepts_branch_from_main` — local or remote `main`
+- `test_worktree_check_accepts_branch_after_main_moves` — a newer `main` raises no warning *(edge)*
+- `test_worktree_check_accepts_a_branch_with_a_child` — a branch created from it raises none *(edge)*
+- `test_worktree_check_accepts_main_itself` — a detached `main`
+- `test_worktree_check_accepts_own_remote_branch` — resuming its own pushed work *(edge)*
+- `test_worktree_check_is_silent_in_main_checkout` — only linked worktrees are checked
+- `test_worktree_check_is_silent_outside_a_repository` — no repository, no output *(edge)*
+
 ## Other checks
+
+Hook registration: `test_hooks_run_in_a_worktree_without_its_own_venv`,
+`test_hooks_prefer_the_venv_of_their_checkout`, `test_registered_hooks_exist`.
 
 Reading events: `test_selects_most_recent_window_bucket`, `test_bucket_id_override_wins`, `test_rejects_invalid_range`,
 `test_accepts_range_across_repeated_hour`, `test_rejects_range_reversed_by_repeated_hour`,
@@ -165,35 +219,6 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 `test_subpackage_is_importable`, `test_map_names_every_test`,
 `test_map_check_reads_first_capture_group`.
 
-Git guardrail hook, on throwaway repositories: `test_guard_allows_creation_from_main`,
-`test_guard_allows_main_as_explicit_base`, `test_guard_blocks_creation_from_feature_branch`,
-`test_guard_blocks_another_base_while_on_main`, `test_guard_blocks_commit_on_main`,
-`test_guard_blocks_commit_on_master`, `test_guard_blocks_push_from_main`,
-`test_guard_blocks_push_naming_main`, `test_guard_blocks_force_push_to_main`,
-`test_guard_blocks_hard_reset`, `test_guard_blocks_forced_clean`, `test_guard_allows_safe_commands`,
-`test_guard_follows_directory_changes`, `test_guard_reads_the_branch_of_the_target_directory`,
-`test_guard_keeps_the_old_branch_after_an_unchained_cd`, `test_guard_checks_powershell_commands`,
-`test_guard_ignores_powershell_here_strings`, `test_guard_blocks_unreadable_git_commands`,
-`test_guard_looks_inside_nested_shells`, `test_guard_looks_inside_powershell_expressions`,
-`test_guard_keeps_the_simulated_branch_in_a_nested_shell`, `test_guard_expands_configured_aliases`,
-`test_guard_stops_on_a_recursive_alias`, `test_guard_blocks_inline_aliases`,
-`test_guard_is_not_blinded_by_comments`, `test_guard_ignores_comments`,
-`test_guard_blocks_other_commits_on_main`, `test_guard_allows_updates_of_main_without_commit`,
-`test_guard_allows_other_commits_on_a_feature`, `test_guard_looks_past_timeout`,
-`test_guard_checks_assigned_powershell_output`, `test_guard_reads_powershell_block_comments`,
-`test_guard_sees_comments_after_an_escaped_quote`,
-`test_guard_allows_unreadable_commands_without_git`, `test_guard_allows_payload_without_command`.
-
-Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
-`test_worktree_check_is_silent_outside_a_repository`, `test_worktree_check_accepts_branch_from_main`,
-`test_worktree_check_accepts_branch_after_main_moves`,
-`test_worktree_check_accepts_a_branch_with_a_child`, `test_worktree_check_accepts_main_itself`,
-`test_worktree_check_warns_about_branch_from_a_feature`,
-`test_worktree_check_warns_about_existing_stacked_branch`,
-`test_worktree_check_accepts_own_remote_branch`,
-`test_worktree_check_warns_about_detached_commit_off_main`,
-`test_worktree_check_warns_when_main_is_missing`.
-
 ## Not covered
 
 - A real ActivityWatch server and the quality of site assignment: checked by hand on the author's
@@ -208,6 +233,8 @@ Worktree base check: `test_worktree_check_is_silent_in_main_checkout`,
   another program, or named through a variable, is not seen, a heredoc fed to a shell is skipped, and
   contradictory options such as `merge --ff-only --no-ff` are not resolved. Bash `$'...'` quotes
   and comments inside backticks can hide the commands that follow.
+  After `timeout` or `xargs` only the first two words that may start a command are checked, the
+  second without earlier branch switches.
   The worktree check trusts the branch creation record, so a later rebase onto another branch is
   not reported.
 
