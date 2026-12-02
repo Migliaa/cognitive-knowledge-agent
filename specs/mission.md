@@ -37,12 +37,16 @@ A Personal Knowledge Curator (automated personal RAG) that:
 | ActivityWatch events and anything derived from them | Never | Never |
 | Text of inbox files and curated notes | To Azure AI Foundry, for embeddings and curation | Never |
 | Files to convert, such as PDFs | To Azure AI Document Intelligence, for conversion | Never |
+| Search questions | To Azure AI Foundry, to be embedded | Never |
 | Embeddings and the Qdrant index | Embeddings are computed on Azure; the index stays local | Never |
 | Evaluation cases | To Azure AI Foundry Evaluations | Yes, synthetic only |
 | Credentials | Only to the service that issued them | Never |
 
 Note content is therefore private from the repository but not local-only: all text that is curated
 or indexed is sent to Azure. Content that must not reach a cloud service must not enter `inbox/`.
+Note text that Claude Code shows, such as the search hits it runs, also reaches Anthropic. This
+holds for Claude Code sessions only; any other reading channel needs its own decision.
+ActivityWatch data never leaves the machine, whoever reads it.
 Logs, test fixtures and published evaluation reports contain no personal data.
 
 ## Source of truth
