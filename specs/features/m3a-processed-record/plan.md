@@ -80,6 +80,9 @@ The tools of M3c bind the record and the inbox result of the run, so the model p
 
 `TESTS.md` gets the properties of this feature, proposed to the user, before the first test.
 
+The pull request closes #11, because `archive` and `restore` stay deferred as recorded in ADR 0001,
+and leaves #22 open for M3b and M3c.
+
 ## Risks
 
 - A change to the cleaning rules of M2a changes ids: all texts become pending and old marks match
