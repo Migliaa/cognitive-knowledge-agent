@@ -30,7 +30,7 @@ is the two sets of marks, processed and duplicate, kept in one directory.
   be removed, also for an id no longer in the inbox. Removing a missing mark changes nothing.
 - **R8** Resetting the processed marks removes all of them and keeps the duplicate marks; resetting
   the duplicate marks does the opposite. Each reset succeeds also when the file it resets is
-  damaged.
+  damaged or replaced by an empty directory.
 
 ## Failures and safety
 

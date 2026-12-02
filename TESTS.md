@@ -265,6 +265,7 @@ Each mark can be removed, and the two kinds of mark can be reset independently.
 - `test_marks_can_be_listed_and_removed` — also for absent texts and missing marks *(edge)*
 - `test_resets_are_independent` — each reset leaves the other kind as it was
 - `test_reset_recovers_a_damaged_file` — a damaged file can still be reset *(edge)*
+- `test_reset_removes_a_directory_only_when_empty` — in place of a file; one with content stays *(edge)*
 
 ### P24 — The record keeps only ids on this machine and shows no content, and an error leaves the previous state
 
@@ -275,6 +276,7 @@ All these tests run with network connections blocked.
 - `test_damaged_record_is_reported` — unreadable file, broken JSON, wrong shape, no id or a loop *(edge)*
 - `test_failed_write_keeps_previous_content` — the old file stays when the replacement fails *(edge)*
 - `test_only_the_record_directory_changes` — inbox and notes keep bytes and modification times
+- `test_write_does_not_reuse_an_existing_file` — a link left in the record directory changes no note *(edge)*
 - `test_record_holds_only_ids` — two files with ids and nothing else
 - `test_default_record_directory` — `local/record`, which Git ignores
 - `test_record_errors_do_not_quote_content` — neither file content nor the id passed in *(edge)*
@@ -406,3 +408,6 @@ Survivor, caught after the change:
 
 - `record.py`, a second original replacing the first → the case in
   `test_invalid_duplicate_marks_are_refused` also closed a loop; it now closes none.
+
+2026-12-02 · file: `processing/record.py`, again after the pull request review, code not yet
+committed, on top of 0a66abe · 19 hand-made mutations, all caught.

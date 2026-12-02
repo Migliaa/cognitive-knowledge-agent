@@ -248,6 +248,18 @@ def test_reset_recovers_a_damaged_file(
     assert len(record.pending(inbox)) == 2
 
 
+def test_reset_removes_a_directory_only_when_empty(record: InboxRecord, directory: Path) -> None:
+    path = directory / PROCESSED
+    path.mkdir(parents=True)
+    record.reset_processed()
+    assert not path.exists()
+
+    kept = write_note(path, "kept.md")
+    with pytest.raises(RecordError, match=PROCESSED):
+        record.reset_processed()
+    assert kept.exists()
+
+
 @pytest.mark.parametrize(
     ("name", "content"),
     [
@@ -324,6 +336,19 @@ def test_only_the_record_directory_changes(
     record_file = (directory / PROCESSED).relative_to(tmp_path).as_posix()
     assert after.pop(record_file)
     assert after == before
+
+
+def test_write_does_not_reuse_an_existing_file(
+    tmp_path: Path, inbox: InboxResult, record: InboxRecord, directory: Path
+) -> None:
+    note = write_note(tmp_path / "notes", "card.md", "A note.")
+    directory.mkdir(parents=True)
+    os.link(note, directory / f"{PROCESSED}.new")
+
+    record.mark_processed(inbox, id_of(inbox, "a.md"))
+
+    assert note.read_text(encoding="utf-8") == "A note."
+    assert record.processed() == {id_of(inbox, "a.md")}
 
 
 def test_record_holds_only_ids(inbox: InboxResult, record: InboxRecord, directory: Path) -> None:

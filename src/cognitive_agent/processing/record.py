@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated
@@ -97,21 +98,25 @@ class InboxRecord:
 
     def _write(self, name: str, marks: list[str] | dict[str, str]) -> None:
         path = self._directory / name
-        staged = path.with_name(f"{name}.new")
         try:
             self._directory.mkdir(parents=True, exist_ok=True)
+            descriptor, staged = tempfile.mkstemp(prefix=f"{name}.", dir=self._directory)
             try:
-                staged.write_text(json.dumps(marks, indent=2, sort_keys=True), encoding="utf-8")
+                with open(descriptor, "w", encoding="utf-8") as file:
+                    file.write(json.dumps(marks, indent=2, sort_keys=True))
                 os.replace(staged, path)
             finally:
-                staged.unlink(missing_ok=True)
+                Path(staged).unlink(missing_ok=True)
         except OSError:
             raise RecordError(f"cannot write the record file: {path}") from None
 
     def _remove(self, name: str) -> None:
         path = self._directory / name
         try:
-            path.unlink(missing_ok=True)
+            if path.is_dir() and not path.is_symlink():
+                path.rmdir()
+            else:
+                path.unlink(missing_ok=True)
         except OSError:
             raise RecordError(f"cannot reset the record file: {path}") from None
 
