@@ -192,6 +192,60 @@ All these tests use throwaway repositories.
 - `test_worktree_check_is_silent_in_main_checkout` — only linked worktrees are checked
 - `test_worktree_check_is_silent_outside_a_repository` — no repository, no output *(edge)*
 
+### P18 — Notes are read from `notes/` only and left unchanged, and nothing shows note text, a question or the key
+
+Azure is reached only over `https`, without proxies or redirects. All these tests run with network
+connections blocked, and Azure is replaced by fixed replies.
+
+- `test_notes_follow_inbox_reading_rules` — the same files, skip reasons, headers and fallbacks as the inbox *(edge)*
+- `test_missing_notes_root_raises` — no folder, or a file in its place, is an error *(edge)*
+- `test_identical_bodies_stay_two_notes` — unlike inbox texts, two files are two notes *(edge)*
+- `test_notes_are_unchanged` — same files, bytes and modification times after reading *(edge)*
+- `test_config_errors_name_the_variable` — a missing or empty variable is named, never its value *(edge)*
+- `test_insecure_endpoint_is_refused_without_quoting_it` — an `http` address is an error that does not repeat it *(edge)*
+- `test_request_shape` — address, key header, deployment name and input order
+- `test_proxies_and_redirects_are_not_used` — proxy variables ignored, a redirect is an error after one request *(edge)*
+- `test_errors_do_not_quote_text_or_key` — no error, traceback or printed embedder shows them *(edge)*
+- `test_errors_and_reprs_hide_content` — no index result, error or printed object shows them *(edge)*
+- `test_index_writes_no_logs` — sync, search and rebuild log nothing
+
+### P19 — A passing failure of Azure is tried at most three times in all, any other failure stops at once
+
+- `test_transient_errors_are_retried` — 429, 503, timeout and refused connection, waits of 1 and 2 seconds *(edge)*
+- `test_retries_are_bounded` — three attempts, then an unavailable error *(edge)*
+- `test_other_errors_are_not_retried` — 400, 401, 404, a reply of the wrong shape or with too few vectors *(edge)*
+
+### P20 — The index holds exactly the sections of the notes, and `sync` embeds only what is missing
+
+- `test_point_ids_depend_on_model_path_and_text` — any change of the three gives another id *(edge)*
+- `test_ids_are_stable_across_runs` — a fixed input gives a fixed id
+- `test_point_payload` — the stored fields and the text that is embedded
+- `test_sync_embeds_only_new_sections` — editing one section embeds and replaces that one only *(edge)*
+- `test_second_sync_makes_no_calls` — unchanged notes cost nothing
+- `test_identical_sections_in_a_note_are_one_point` — equal text under equal headings is one point, the first one kept *(edge)*
+- `test_removed_sections_are_deleted` — a deleted note leaves the index
+- `test_sync_reports_skipped_files` — files that cannot be read are listed in the report
+- `test_interrupted_sync_resumes` — a failure on the second batch keeps the first, the next run does the rest *(edge)*
+- `test_model_change_replaces_points` — another model name replaces every point
+- `test_size_mismatch_stops_sync` — vectors of another size change nothing and ask for a rebuild *(edge)*
+- `test_rebuild_matches_notes` — after stale points and a wrong vector size, only current sections remain *(edge)*
+- `test_rebuild_without_index_directory` — works before any index exists *(edge)*
+
+### P21 — Search returns the closest sections first, with what is needed to find the passage
+
+- `test_search_orders_by_similarity` — constructed vectors, scores in falling order
+- `test_search_limit_and_fields` — the cap and every field
+- `test_search_rejects_bad_arguments` — a blank question or a limit below 1 spends no call *(edge)*
+- `test_search_with_another_vector_size_asks_for_rebuild` — a question embedded by another model is refused *(edge)*
+- `test_search_empty_index` — no index, or an empty one, gives nothing *(edge)*
+
+### P22 — The command line ends with 0, 1 for a failure with one line of message, or 2 for wrong use
+
+- `test_sync_rebuild_search_output` — the summary of each command and the order of hits
+- `test_search_without_matches_says_so` — an empty answer is stated
+- `test_failures_exit_one_without_traceback` — missing folder, embedding failure, missing setting, bad limit *(edge)*
+- `test_usage_errors_exit_two` — no command, no question, unknown command, limit that is not a number *(edge)*
+
 ## Other checks
 
 Hook registration: `test_hooks_run_in_a_worktree_without_its_own_venv`,
@@ -215,6 +269,10 @@ Building sessions: `test_sessions_are_per_page_by_default`, `test_grouped_sites`
 Invalid parameters: `test_rejects_negative_margin`, `test_rejects_negative_tolerance`,
 `test_rejects_negative_thresholds`.
 
+Reading notes: `test_notes_are_split_into_sections`, `test_notes_reject_small_limit`.
+
+Calling Azure: `test_batches_of_64`.
+
 Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is_tracked`,
 `test_subpackage_is_importable`, `test_map_names_every_test`,
 `test_map_check_reads_first_capture_group`.
@@ -223,8 +281,11 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 
 - A real ActivityWatch server and the quality of site assignment: checked by hand on the author's
   machine (step 5 of the `m1-activitywatch-client` plan), with results kept on that machine.
-- Network blocking is enforced only in the client, inbox, cleaning and section tests.
+- Network blocking is enforced only in the client, inbox, cleaning, section and notes index tests.
 - The real `inbox/`: only the counts are compared by hand (step 6 of the `m2a-inbox-ingestion` plan).
+- A real Azure deployment and the quality of matches on real notes: checked by hand on the author's
+  machine (step 6 of the `m2b-notes-index` plan), with only two outcomes kept.
+- A corrupted index directory: only a collection of the wrong vector size is tested.
 - File links and junctions are tested on Windows; elsewhere a folder symlink replaces the junction.
 - A file or folder swapped for a link after it was listed and before it is opened is followed.
   Doing so takes write access to `inbox/` during a run.
@@ -284,3 +345,17 @@ Survivor of the first run, caught after the change:
 - `guard-git.py`, heredoc bodies kept → added an unquoted heredoc case to
   `test_guard_allows_safe_commands`.
 
+2026-12-02 · files: `embedding.py`, `index.py`, `notes.py` in `processing/`, code not yet committed, on
+top of 97e41f5 · 24 hand-made mutations, 19 caught on the first run, one did not apply.
+
+Survivors of the first run:
+
+- `embedding.py`, a 500 reply not retried → added 500 to `test_transient_errors_are_retried`.
+- `index.py`, no check of the question's vector size → added
+  `test_search_with_another_vector_size_asks_for_rebuild`.
+- `index.py`, a repeated section overwriting the first → added
+  `test_identical_sections_in_a_note_are_one_point`.
+- `embedding.py`, wait of `attempt` replaced by `2 ** (attempt - 1)`: the same values for three
+  attempts, so the simpler form is kept.
+- `embedding.py`, any status from 400 up refused instead of any other than 200: only a 2xx or 3xx
+  reply with a valid body would pass, which Azure does not send; left as it is.
