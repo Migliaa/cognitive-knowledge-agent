@@ -21,7 +21,8 @@ source, so processing and the agent do not change.
 - Curated notes: local Markdown files in `notes/` (source of truth)
 - Vector database: Qdrant in local on-disk mode through `qdrant-client`, stored in `qdrant_data/`,
   with a later path to Docker or Qdrant Cloud. Moving to Qdrant Cloud would change the data boundaries in `mission.md`.
-- `inbox/`, `notes/` and `qdrant_data/` sit at the repository root and are ignored by Git;
+- Record of processed texts and duplicate marks: two JSON files of text ids in `local/record/`
+- `inbox/`, `notes/`, `qdrant_data/` and `local/` sit at the repository root and are ignored by Git;
   `tests/test_private_data_ignored.py` enforces it.
 
 ## AI

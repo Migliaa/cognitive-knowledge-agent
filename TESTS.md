@@ -252,6 +252,34 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_unusable_index_folder_exits_one_without_traceback` — a file in place of the folder, and a folder held by another process *(edge)*
 - `test_usage_errors_exit_two` — no command, no question, unknown command, limit that is not a number *(edge)*
 
+### P23 — An inbox text is offered until it is marked as processed, or as duplicate of a text that is present
+
+Each mark can be removed, and the two kinds of mark can be reset independently.
+
+- `test_everything_is_pending_without_a_record` — all texts in inbox order, nothing created *(edge)*
+- `test_processed_text_is_not_pending` — also for a new reader, and marking twice writes nothing
+- `test_marks_follow_content` — an edited body is offered again, a new title is not *(edge)*
+- `test_duplicate_is_hidden_while_original_is_present` — with the original processed or not
+- `test_duplicate_returns_when_original_is_gone` — original edited or removed, then back *(edge)*
+- `test_duplicate_chains_are_accepted` — only the last original of a chain is offered
+- `test_marks_can_be_listed_and_removed` — also for absent texts and missing marks *(edge)*
+- `test_resets_are_independent` — each reset leaves the other kind as it was
+- `test_reset_recovers_a_damaged_file` — a damaged file can still be reset *(edge)*
+
+### P24 — The record keeps only ids on this machine and shows no content, and an error leaves the previous state
+
+All these tests run with network connections blocked.
+
+- `test_unknown_text_cannot_be_marked_processed` — an id that is not in the inbox writes nothing *(edge)*
+- `test_invalid_duplicate_marks_are_refused` — unknown id, itself, a loop or a second original *(edge)*
+- `test_damaged_record_is_reported` — unreadable file, broken JSON, wrong shape, no id or a loop *(edge)*
+- `test_failed_write_keeps_previous_content` — the old file stays when the replacement fails *(edge)*
+- `test_only_the_record_directory_changes` — inbox and notes keep bytes and modification times
+- `test_record_holds_only_ids` — two files with ids and nothing else
+- `test_default_record_directory` — `local/record`, which Git ignores
+- `test_record_errors_do_not_quote_content` — neither file content nor the id passed in *(edge)*
+- `test_record_writes_no_logs` — marks, resets and errors log nothing
+
 ## Other checks
 
 Hook registration: `test_hooks_run_in_a_worktree_without_its_own_venv`,
@@ -290,7 +318,9 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 
 - A real ActivityWatch server and the quality of site assignment: checked by hand on the author's
   machine (step 5 of the `m1-activitywatch-client` plan), with results kept on that machine.
-- Network blocking is enforced only in the client, inbox, cleaning, section and notes index tests.
+- Network blocking is enforced only in the client, inbox, cleaning, section, notes index and record
+  tests.
+- Two processes writing the record at once can lose a mark.
 - The real `inbox/`: only the counts are compared by hand (step 6 of the `m2a-inbox-ingestion` plan).
 - A real Azure deployment and the quality of matches on real notes: checked by hand on the author's
   machine (step 6 of the `m2b-notes-index` plan), with only two outcomes kept.
@@ -368,3 +398,11 @@ Survivors of the first run:
   attempts, so the simpler form is kept.
 - `embedding.py`, any status from 400 up refused instead of any other than 200: only a 2xx or 3xx
   reply with a valid body would pass, which Azure does not send; left as it is.
+
+2026-12-02 · file: `processing/record.py`, code not yet committed, on top of 6c8b559 · 16 hand-made
+mutations, 15 caught on the first run.
+
+Survivor, caught after the change:
+
+- `record.py`, a second original replacing the first → the case in
+  `test_invalid_duplicate_marks_are_refused` also closed a loop; it now closes none.
