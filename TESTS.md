@@ -222,9 +222,9 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 ## Not covered
 
 - A real ActivityWatch server and the quality of site assignment: checked by hand on the author's
-  machine (step 5 of the `activitywatch-client` plan), with results kept on that machine.
+  machine (step 5 of the `m1-activitywatch-client` plan), with results kept on that machine.
 - Network blocking is enforced only in the client, inbox, cleaning and section tests.
-- The real `inbox/`: only the counts are compared by hand (step 6 of the `inbox-ingestion` plan).
+- The real `inbox/`: only the counts are compared by hand (step 6 of the `m2a-inbox-ingestion` plan).
 - File links and junctions are tested on Windows; elsewhere a folder symlink replaces the junction.
 - A file or folder swapped for a link after it was listed and before it is opened is followed.
   Doing so takes write access to `inbox/` during a run.
