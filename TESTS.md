@@ -273,6 +273,9 @@ Reading notes: `test_notes_are_split_into_sections`, `test_notes_reject_small_li
 
 Calling Azure: `test_batches_of_64`.
 
+Waiting: `test_sleep_is_reported_outside_the_retry_pause`, `test_event_wait_is_reported_everywhere`,
+`test_no_file_waits_without_the_exception`.
+
 Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is_tracked`,
 `test_subpackage_is_importable`, `test_map_names_every_test`,
 `test_map_check_reads_first_capture_group`.

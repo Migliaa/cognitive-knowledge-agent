@@ -14,7 +14,8 @@ Read first: `AGENTS.md`, `specs/mission.md`, `specs/tech-stack.md`, `specs/roadm
 ## Slop and workaround detection
 
 - `# noqa`, `# type: ignore`, `# fmt: off`, `pytest.skip`, `xfail`, `-k` filters hiding tests.
-- `sleep()` used to wait for state; retries that mask a race.
+- `sleep()` used to wait for state, or `sleep()` / `Event().wait()` outside the retry pause in
+  `embedding.py`; retries that mask a race.
 - Broad `except` that swallows errors; `return None` or a default value replacing a failure.
 - Comments tagged hack / workaround / temporary / TODO without an issue, or comments that restate
   the code. Comment density above 5%.

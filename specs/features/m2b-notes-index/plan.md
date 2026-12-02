@@ -132,10 +132,10 @@ class NotesIndex:  # NotesIndex(directory: Path, embedder: Embedder)
 
 - Qdrant local mode locks the directory: the command line and a running M3 cannot hold the index
   at once. To be solved in M3 if it matters.
-- The wait between attempts cannot be `sleep()`, which `AGENTS.md` forbids and a hook enforces. It
-  is `threading.Event().wait(seconds)` behind the replaceable function. This is a rate-limit
-  backoff, not a wait for state, but it is the nearest thing to the forbidden call and is named
-  here so a reviewer can judge it.
+- The wait between attempts is a real `time.sleep()` inside one function of `embedding.py`, behind
+  the replaceable `wait` argument that tests inject. `AGENTS.md` and the edit hook allow `sleep()`
+  there and nowhere else, and the hook also reports `Event().wait()`, so the pause cannot be
+  disguised. A test lists every `sleep()` in `src/` and `tests/`.
 - A section of 4000 characters of code or numbers can exceed the token limit of an input; the
   request then fails with a clear error and the section length can be lowered.
 - Quality of matches on the author's real notes is not measured here; M4 measures the curator,

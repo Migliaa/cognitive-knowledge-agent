@@ -1,5 +1,5 @@
 import os
-import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol
 
@@ -62,7 +62,7 @@ def _is_https_url(value: str) -> bool:
 
 
 def _pause(seconds: float) -> None:
-    threading.Event().wait(seconds)
+    time.sleep(seconds)
 
 
 class AzureEmbedder:
