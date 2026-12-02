@@ -55,7 +55,7 @@ class InboxRecord:
     def reset_duplicates(self) -> None
 ```
 
-The tools of M3c bind the record and the inbox result of the run, so the model passes only ids.
+The tools of M3b bind the record and the inbox result of the run, so the model passes only ids.
 
 ## Rejected alternatives
 
@@ -68,7 +68,7 @@ The tools of M3c bind the record and the inbox result of the run, so the model p
 | Keeping a duplicate hidden when its original disappears | Content could stop reaching the curator without anyone knowing. |
 | Moving a mark to the new id of an edited original | Ids come from content, and the new text may no longer cover the duplicate. |
 | Module in `ingestion/`, as proposed in #11 | It needs the texts and ids of `processing/`, which already imports `ingestion/`. |
-| Command-line interface | Nothing writes the record before M3c. |
+| Command-line interface | Nothing writes the record before M3b. |
 
 ## Steps
 
@@ -81,7 +81,7 @@ The tools of M3c bind the record and the inbox result of the run, so the model p
 `TESTS.md` gets the properties of this feature, proposed to the user, before the first test.
 
 The pull request closes #11, because `archive` and `restore` stay deferred as recorded in ADR 0001,
-and leaves #22 open for M3b and M3c.
+and leaves #22 open for the curator (M3b); card writing moved to M2d.
 
 ## Risks
 
@@ -95,4 +95,4 @@ and leaves #22 open for M3b and M3c.
 ## Open questions
 
 - Whether the record must also say what happened to each processed text (note created, updated or
-  discarded). To settle in the M3b or M3c spec; nothing in M3a depends on it.
+  discarded). To settle in the M2d or M3b spec; nothing in M3a depends on it.

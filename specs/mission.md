@@ -12,7 +12,9 @@ A Personal Knowledge Curator (automated personal RAG) that:
 1. tracks and aggregates real work and study sessions from ActivityWatch, locally;
 2. compares each new note or raw text with the knowledge already stored, then creates a note,
    updates an existing one, or discards the input as noise;
-3. stops and asks for human confirmation when the case is ambiguous or contradicts stored knowledge.
+3. stops and asks for human confirmation when the case is ambiguous or contradicts stored knowledge;
+4. gives the stored knowledge to design advisors, through a local MCP server, so that they can
+   propose a new design from the author's sources and decisions.
 
 ## Users
 
@@ -36,7 +38,7 @@ A Personal Knowledge Curator (automated personal RAG) that:
 |---|---|---|
 | ActivityWatch events and anything derived from them | Never | Never |
 | Text of inbox files and curated notes | To Azure AI Foundry, for embeddings and curation | Never |
-| Files to convert, such as PDFs | To Azure AI Document Intelligence, for conversion | Never |
+| Files to convert, such as PDFs (Phase 2) | To Azure AI Document Intelligence, for conversion | Never |
 | Search questions | To Azure AI Foundry, to be embedded; in Claude Code sessions, also to Anthropic | Never |
 | Embeddings and the Qdrant index | Embeddings are computed on Azure; the index stays local | Never |
 | Evaluation cases | To Azure AI Foundry Evaluations | Yes, synthetic only |

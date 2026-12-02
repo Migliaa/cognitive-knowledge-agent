@@ -16,8 +16,8 @@ independent of GitHub issue and pull request numbers.
 | M2e | Local MCP server for any MCP client, to search the notes, read a card with the cards it links, show its images, and save a text into `inbox/` (issue #21) | `src/cognitive_agent/` |
 | M3a | Record of processed inbox texts and marks for duplicate texts, both reversible and resettable, without a model (issues #22 and #11) | `processing/` |
 | M3b | Curator agent on Azure AI Foundry SDK with RAG tool calling (create, update, discard) and a model that reads images; recognises the type of each input, fills its template and creates a type when none fits; interest profile built by interview; CLI approval for ambiguous or contradictory cases, uncertain diagram links included, other changes listed and reversible (issue #22) | `src/cognitive_agent/agent/` |
-| M4 | Evaluation suite of 20 to 25 synthetic edge cases, including type recognition and design advice that cites the author's cards | `evals/` |
-| M5 | Design agent on Azure, a client of the M2e server, that proposes a design from the author's cards, draws it in Mermaid and shows the images they refer to (issue #32) | `src/cognitive_agent/agent/` |
+| M4 | Evaluation suite of 20 to 25 synthetic edge cases, including type recognition | `evals/` |
+| M5 | Design agent on Azure, a client of the M2e server, that proposes a design from the author's cards, draws it in Mermaid and shows the images they refer to, with its own evaluation cases (issue #32) | `src/cognitive_agent/agent/` |
 
 M1 is fully local and deterministic, and produces no report.
 

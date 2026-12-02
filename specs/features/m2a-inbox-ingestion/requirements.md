@@ -63,7 +63,7 @@ root, in POSIX form.
 
 ## Out of scope
 
-- Formats other than `.md` and `.txt`, and conversion of any kind (M2c).
+- Formats other than `.md` and `.txt`, and conversion of any kind (Phase 2; M2c captures video moments).
 - Embeddings, the Qdrant index and search (M2b).
 - Summarising, merging or classifying texts with a model (M3).
 - A record of processed texts, and anything that remembers past runs (M3).

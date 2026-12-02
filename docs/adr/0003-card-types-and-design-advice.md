@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-02
 - Extends: 0001 (note cards and reading channel)
-- Issues: #20 (M2d), #21 (M2e), #22 (M3b)
+- Issues: #31 (M2c), #20 (M2d), #21 (M2e), #22 (M3b), #32 (M5)
 
 ## Context
 
@@ -58,13 +58,15 @@ server stays deterministic and the same for all of them.
 - M2c captures a video moment instead of converting PDFs and web pages, which move to Phase 2.
 - M2d reads the allowed types from the templates instead of a fixed list.
 - M2d also writes cards, templates and images, with undo, since it owns the format; the former
-  M3b and M3c become M2d and M3b, six pull requests in place of seven.
+  M3b and M3c become M2d and M3b.
 - M2e adds reading a card with the cards it links, and returning its images so that an advisor
   can show them to the author.
 - M3b needs a model that reads images; an uncertain link in a diagram, such as the direction of an
   arrow, is an ambiguous case and asks the author.
-- Images reach Azure with curation, and YouTube sees which videos are captured; the PRs that
-  start each flow update `mission.md`.
+- New data flows, each written into `mission.md` by the PR that starts it: YouTube sees which
+  videos are captured (M2c); images reach Azure with curation (M3b); images returned by M2e reach
+  the provider of the connected client, Anthropic in Claude Code sessions (M2e); the M5 agent is a
+  new reading channel that keeps note text and images within Azure (M5).
 - The library that reads subtitles is not an official API and may stop working.
 - Free creation of types can produce near-duplicate types; the list of changes is where the author
   sees them. M4 measures how often the curator picks the right type.
