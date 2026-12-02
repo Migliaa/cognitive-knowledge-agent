@@ -46,8 +46,8 @@ is the two sets of marks, processed and duplicate, kept in one directory.
 ## Out of scope
 
 - Anything that uses a model, including finding duplicates and the tools that expose these
-  operations (M3c).
-- Writing note cards and undoing changes to notes (M3b).
+  operations (M3b).
+- Writing note cards and undoing changes to notes (M2d).
 - A record of what happened to each processed text.
 - Moving, archiving or deleting inbox files (`archive` and `restore` are Phase 2).
 - Removing marks that match no text.

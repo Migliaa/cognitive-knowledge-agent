@@ -29,7 +29,7 @@ source, so processing and the agent do not change.
 
 - Curator agent: Azure AI Foundry SDK, with tool calling over the RAG
 - Embeddings: a model hosted on Azure AI Foundry, called with `httpx` (no Azure SDK)
-- PDF conversion: Azure AI Document Intelligence, which returns Markdown with formulas
+- PDF conversion (Phase 2): Azure AI Document Intelligence, which returns Markdown with formulas
 - Evaluations: Azure AI Foundry Evaluations
 
 Exact packages and models are chosen in the feature spec that first needs them.
