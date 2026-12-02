@@ -18,6 +18,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 - Reading of the curated notes in `notes/` with the inbox rules, one note per file, split into sections of at most 4000 characters.
 - Embeddings on Azure through `httpx` with batches of 64, three attempts with a wait on passing failures, and errors that never quote note text, a question or the key.
 - Local Qdrant index of the note sections, whose `sync` embeds only new sections, resumes after an interruption and drops removed ones, with `rebuild` and a `search` that returns the closest sections.
+- Search refuses an index built with another model and `sync` refreshes the source, date and section number of unchanged sections without embedding them.
 - Command line `python -m cognitive_agent.processing` with `sync`, `rebuild` and `search`.
 
 ### Changed

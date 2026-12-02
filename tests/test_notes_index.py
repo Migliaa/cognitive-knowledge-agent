@@ -309,6 +309,61 @@ def test_identical_sections_in_a_note_are_one_point(notes: Path, directory: Path
     assert sorted(indexes) == [0, 1, 3]
 
 
+def test_search_before_sync_after_a_model_change_asks_for_sync(
+    notes: Path, directory: Path
+) -> None:
+    write_note(notes, "a.md", "Text.")
+    NotesIndex(directory, FakeEmbedder(model="first-model")).sync(notes)
+    other = FakeEmbedder(model="second-model")
+
+    with pytest.raises(IndexMismatchError, match="sync"):
+        NotesIndex(directory, other).search("question")
+    assert other.calls == 0
+
+    NotesIndex(directory, other).sync(notes)
+
+    assert [hit.path for hit in NotesIndex(directory, other).search("question")] == ["a.md"]
+
+
+def test_changed_metadata_is_refreshed_without_embedding(notes: Path, directory: Path) -> None:
+    header = "---\nsource: book-a\ndate: 2026-01-05\n---\n"
+    write_note(notes, "a.md", header + "Text.")
+    embedder = FakeEmbedder()
+    index = NotesIndex(directory, embedder)
+    index.sync(notes)
+    calls = embedder.calls
+    write_note(
+        notes, "a.md", header.replace("book-a", "book-b").replace("01-05", "02-01") + "Text."
+    )
+
+    report = index.sync(notes)
+
+    assert (report.added, report.removed) == (0, 0)
+    assert embedder.calls == calls
+    (hit,) = [hit for hit in index.search("question", limit=50) if hit.path == "a.md"]
+    assert (hit.source, hit.date.isoformat()) == ("book-b", "2026-02-01T00:00:00+00:00")
+
+
+def test_section_numbers_follow_inserted_sections(notes: Path, directory: Path) -> None:
+    write_note(notes, "big.md", long_note(("One", "Two", "Three")))
+    embedder = FakeEmbedder()
+    index = NotesIndex(directory, embedder)
+    index.sync(notes)
+    write_note(notes, "big.md", long_note(("Zero", "One", "Two", "Three")))
+    embedder.batches.clear()
+
+    report = index.sync(notes)
+
+    assert (report.added, report.removed) == (1, 0)
+    assert len(embedder.embedded_texts) == 1
+    numbers = {
+        record.payload["text"].split("\n")[0]: record.payload["section_index"]
+        for record in stored(directory)
+        if record.payload
+    }
+    assert numbers["## Zero"] == 1 and numbers["## Two"] == 3
+
+
 def test_search_empty_index(notes: Path, directory: Path) -> None:
     embedder = FakeEmbedder()
     index = NotesIndex(directory, embedder)
@@ -321,8 +376,10 @@ def test_search_empty_index(notes: Path, directory: Path) -> None:
     index.sync(notes)
     (notes / "a.md").unlink()
     index.sync(notes)
+    calls = embedder.calls
 
     assert index.search("question") == []
+    assert embedder.calls == calls
 
 
 def test_errors_and_reprs_hide_content(notes: Path, directory: Path) -> None:

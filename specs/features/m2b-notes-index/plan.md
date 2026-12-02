@@ -42,7 +42,9 @@ replaces the whole index by itself; if the new model returns vectors of another 
 collection holds, `sync` stops and asks for `rebuild`, which deletes the collection and syncs.
 
 A point's payload: note path, title, source, date, section index, heading path, section text and
-model name. Search returns these fields plus the similarity score.
+model name. Search returns these fields plus the similarity score. The id does not carry source,
+date or section number, so `sync` also rewrites the payload of a held point whose fields differ
+from the notes, without embedding.
 
 ### Azure access
 

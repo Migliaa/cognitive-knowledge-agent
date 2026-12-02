@@ -136,8 +136,10 @@ class AzureEmbedder:
                 headers={"api-key": self._api_key},
                 json={"model": self.model, "input": texts},
             )
-        except httpx.TransportError:
+        except (httpx.TimeoutException, httpx.NetworkError):
             raise _Retry from None
+        except httpx.HTTPError:
+            raise EmbeddingError("the embedding request failed") from None
         status = response.status_code
         if status == 429 or status >= 500:
             raise _Retry

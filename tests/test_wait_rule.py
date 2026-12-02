@@ -24,7 +24,14 @@ def problems_in(relative: str, source: str) -> list[str]:
 def test_sleep_is_reported_outside_the_retry_pause() -> None:
     for call in ("time.sleep(1)", "asyncio.sleep(1)", "sleep(1)"):
         assert len(problems_in("src/other.py", f"def pause():\n    {call}\n")) == 1
-    assert problems_in(RETRY_PAUSE, "def pause():\n    time.sleep(1)\n") == []
+    assert problems_in(RETRY_PAUSE, "def _pause():\n    time.sleep(1)\n") == []
+    assert problems_in("src/other.py", "def _pause():\n    time.sleep(1)\n") != []
+
+
+def test_sleep_is_reported_in_other_functions_of_the_same_file() -> None:
+    source = "def _pause():\n    time.sleep(1)\n\n\ndef until_ready():\n    time.sleep(1)\n"
+
+    assert len(problems_in(RETRY_PAUSE, source)) == 1
 
 
 def test_event_wait_is_reported_everywhere() -> None:

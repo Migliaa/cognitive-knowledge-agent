@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from qdrant_client import QdrantClient
 
 from cognitive_agent.processing.__main__ import main
 from cognitive_agent.processing.embedding import Embedder, EmbeddingConfigError
@@ -78,6 +79,27 @@ def test_failures_exit_one_without_traceback(
 
     assert run(["search", "question", "--limit", "0"]) == 1
     assert capsys.readouterr().err.startswith("error: ")
+
+
+def test_unusable_index_folder_exits_one_without_traceback(
+    workspace: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_note(workspace / "notes", "a.md", "Text.")
+    (workspace / "qdrant_data").write_text("a file, not a folder", encoding="utf-8")
+
+    assert run(["sync"]) == 1
+    blocked = capsys.readouterr()
+    assert blocked.err.startswith("error: ") and len(blocked.err.splitlines()) == 1
+
+    (workspace / "qdrant_data").unlink()
+    holder = QdrantClient(path=str(workspace / "qdrant_data"))
+    try:
+        assert run(["sync"]) == 1
+    finally:
+        holder.close()
+    locked = capsys.readouterr()
+    assert locked.err.startswith("error: ") and len(locked.err.splitlines()) == 1
+    assert "Traceback" not in locked.err
 
 
 def test_usage_errors_exit_two(workspace: Path, capsys: pytest.CaptureFixture[str]) -> None:

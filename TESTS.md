@@ -213,6 +213,7 @@ connections blocked, and Azure is replaced by fixed replies.
 
 - `test_transient_errors_are_retried` — 429, 503, timeout and refused connection, waits of 1 and 2 seconds *(edge)*
 - `test_retries_are_bounded` — three attempts, then an unavailable error *(edge)*
+- `test_protocol_and_decoding_errors_are_not_retried` — a broken exchange or an undecodable reply stops at once *(edge)*
 - `test_other_errors_are_not_retried` — 400, 401, 404, a reply of the wrong shape or with too few vectors *(edge)*
 
 ### P20 — The index holds exactly the sections of the notes, and `sync` embeds only what is missing
@@ -223,6 +224,8 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_sync_embeds_only_new_sections` — editing one section embeds and replaces that one only *(edge)*
 - `test_second_sync_makes_no_calls` — unchanged notes cost nothing
 - `test_identical_sections_in_a_note_are_one_point` — equal text under equal headings is one point, the first one kept *(edge)*
+- `test_changed_metadata_is_refreshed_without_embedding` — a new source or date reaches search with no embedding call *(edge)*
+- `test_section_numbers_follow_inserted_sections` — a section inserted before the others moves their numbers, not their vectors *(edge)*
 - `test_removed_sections_are_deleted` — a deleted note leaves the index
 - `test_sync_reports_skipped_files` — files that cannot be read are listed in the report
 - `test_interrupted_sync_resumes` — a failure on the second batch keeps the first, the next run does the rest *(edge)*
@@ -237,6 +240,7 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_search_limit_and_fields` — the cap and every field
 - `test_search_rejects_bad_arguments` — a blank question or a limit below 1 spends no call *(edge)*
 - `test_search_with_another_vector_size_asks_for_rebuild` — a question embedded by another model is refused *(edge)*
+- `test_search_before_sync_after_a_model_change_asks_for_sync` — vectors of another model are never compared *(edge)*
 - `test_search_empty_index` — no index, or an empty one, gives nothing *(edge)*
 
 ### P22 — The command line ends with 0, 1 for a failure with one line of message, or 2 for wrong use
@@ -244,6 +248,7 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_sync_rebuild_search_output` — the summary of each command and the order of hits
 - `test_search_without_matches_says_so` — an empty answer is stated
 - `test_failures_exit_one_without_traceback` — missing folder, embedding failure, missing setting, bad limit *(edge)*
+- `test_unusable_index_folder_exits_one_without_traceback` — a file in place of the folder, and a folder held by another process *(edge)*
 - `test_usage_errors_exit_two` — no command, no question, unknown command, limit that is not a number *(edge)*
 
 ## Other checks
@@ -273,7 +278,7 @@ Reading notes: `test_notes_are_split_into_sections`, `test_notes_reject_small_li
 
 Calling Azure: `test_batches_of_64`.
 
-Waiting: `test_sleep_is_reported_outside_the_retry_pause`, `test_event_wait_is_reported_everywhere`,
+Waiting: `test_sleep_is_reported_outside_the_retry_pause`, `test_sleep_is_reported_in_other_functions_of_the_same_file`, `test_event_wait_is_reported_everywhere`,
 `test_no_file_waits_without_the_exception`.
 
 Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is_tracked`,

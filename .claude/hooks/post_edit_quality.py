@@ -10,6 +10,7 @@ from pathlib import Path
 
 MAX_COMMENT_DENSITY = 0.05
 SLEEP_ALLOWED_IN = "src/cognitive_agent/processing/embedding.py"
+SLEEP_ALLOWED_FUNCTION = "_pause"
 FORBIDDEN_COMMENT = re.compile(
     r"noqa|type:\s*ignore|pyright:\s*ignore|\bhack\b|\bworkaround\b|\btemporary\b",
     re.IGNORECASE,
@@ -30,14 +31,14 @@ def run_module(module_args: list[str], cwd: Path) -> str | None:
 
 
 def wait_problems(path: Path, tree: ast.AST) -> list[str]:
-    sleep_allowed = path.as_posix().endswith(SLEEP_ALLOWED_IN)
+    allowed = _calls_in_retry_pause(path, tree)
     problems: list[str] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         func = node.func
         name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
-        if name == "sleep" and not sleep_allowed:
+        if name == "sleep" and node not in allowed:
             problems.append(f"{path.name}:{node.lineno}: sleep() is forbidden; wait on a condition")
         if name == "wait" and _is_new_event(getattr(func, "value", None)):
             problems.append(
@@ -45,6 +46,17 @@ def wait_problems(path: Path, tree: ast.AST) -> list[str]:
                 "wait on a condition"
             )
     return problems
+
+
+def _calls_in_retry_pause(path: Path, tree: ast.AST) -> set[ast.AST]:
+    if not path.as_posix().endswith(SLEEP_ALLOWED_IN):
+        return set()
+    return {
+        call
+        for function in ast.walk(tree)
+        if isinstance(function, ast.FunctionDef) and function.name == SLEEP_ALLOWED_FUNCTION
+        for call in ast.walk(function)
+    }
 
 
 def _is_new_event(node: ast.expr | None) -> bool:

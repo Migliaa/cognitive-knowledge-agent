@@ -213,6 +213,23 @@ def test_other_errors_are_not_retried(response: httpx.Response) -> None:
     assert len(requests) == 1
 
 
+@pytest.mark.parametrize(
+    "failure", [httpx.RemoteProtocolError("closed"), httpx.DecodingError("bad gzip")]
+)
+def test_protocol_and_decoding_errors_are_not_retried(failure: Exception) -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        raise failure
+
+    with pytest.raises(EmbeddingError) as raised:
+        make_embedder(handler).embed(["text"])
+
+    assert not isinstance(raised.value, EmbeddingUnavailableError)
+    assert len(requests) == 1
+
+
 def test_errors_do_not_quote_text_or_key() -> None:
     texts = [MARKER, "other"]
     failures: list[list[object]] = [[400], [503] * 3, [httpx.ConnectError(MARKER)] * 3]

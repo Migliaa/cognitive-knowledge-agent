@@ -6,6 +6,7 @@ from pathlib import Path
 from cognitive_agent.processing.embedding import AzureEmbedder, Embedder, EmbeddingError
 from cognitive_agent.processing.index import (
     IndexMismatchError,
+    IndexOpenError,
     NotesIndex,
     SearchHit,
     SyncReport,
@@ -32,7 +33,14 @@ def main(
             print(_format_report(index.rebuild()))
         else:
             print(_format_report(index.sync()))
-    except (EmbeddingError, IndexMismatchError, NotesNotFoundError, ValueError) as error:
+    except (
+        EmbeddingError,
+        IndexMismatchError,
+        IndexOpenError,
+        NotesNotFoundError,
+        OSError,
+        ValueError,
+    ) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0

@@ -10,8 +10,9 @@ Produce a three-file feature spec. Write no application code.
 ## Steps
 
 1. **Check the branch.** Run `git branch --show-current`. If it is `main` or `master`, ask for a
-   feature name and run `git switch -c feature/<feature-name>` (kebab-case). A feature from a
-   roadmap milestone starts its name with the milestone, such as `m2b-notes-index`. Stop if the
+   feature name, and for its milestone in `specs/roadmap.md` if there is one, then run
+   `git switch -c feature/<feature-name>` (kebab-case). A feature from a roadmap milestone starts
+   its name with the milestone, such as `m2b-notes-index`. Stop if the
    working tree has unrelated uncommitted changes.
 2. **Read the constitution.** Read `specs/mission.md`, `specs/tech-stack.md`, `specs/roadmap.md`.
    If any is missing, stop and tell the user to create the constitution first.

@@ -20,11 +20,11 @@ the section text. Paths are relative to `notes/`, in POSIX form.
   its value. It posts to `<endpoint>/openai/v1/embeddings` with the key in the `api-key` header,
   the deployment name as `model`, at most 64 texts per request, ignores proxy variables and
   follows no redirect. It returns one vector per text, in order.
-- **R4** A timeout, a connection error, HTTP 429 or a 5xx reply is tried up to three times in all,
+- **R4** A timeout, a connection error (the connection could not be made or was dropped), HTTP 429 or a 5xx reply is tried up to three times in all,
   with a wait of 1 s before the second and 2 s before the third, then raises
-  `EmbeddingUnavailableError`. Any other HTTP status, a reply that is not the expected shape, or a
-  count of vectors different from the count of texts raises `EmbeddingError` at once, without
-  retries.
+  `EmbeddingUnavailableError`. Any other HTTP status, any other failure of the exchange (a broken
+  protocol, an undecodable reply), a reply that is not the expected shape, or a count of vectors
+  different from the count of texts raises `EmbeddingError` at once, without retries.
 
 ## Index
 
@@ -39,18 +39,21 @@ the section text. Paths are relative to `notes/`, in POSIX form.
   unchanged notes makes no embedding call. After a failure midway the finished batches stay and
   the next `sync` embeds only the rest. A change of model name replaces every point. If the new
   vectors have a size different from the collection's, `sync` raises `IndexMismatchError` and
-  changes nothing.
+  changes nothing. A note section whose id is held but whose source, date or section
+  number changed gets its stored fields rewritten, with no embedding call.
 - **R7** `rebuild` deletes the collection and runs `sync`, so that the index holds exactly the
   sections of the current notes. It works when `qdrant_data/` does not exist yet.
 - **R8** `search(query, limit=5)` embeds the query and returns up to `limit` hits ordered from the
   most to the least similar, each with note path, title, source, date, section index, heading
   path, section text and score. A blank query or a limit below 1 raises `ValueError`. An index that
-  does not exist or is empty gives an empty list.
+  does not exist or is empty gives an empty list without embedding the query. An index holding
+  sections of another model than the embedder's raises `IndexMismatchError` that asks for `sync`,
+  and so does a query vector of another size, which asks for `rebuild`.
 
 ## Command line
 
 - **R9** `python -m cognitive_agent.processing` offers `sync`, `rebuild` and `search "<question>"
-  [--limit N]`. Each prints its result to standard output and exits 0; a failure exits 1 with the
+  [--limit N]`. Each prints its result to standard output and exits 0; a failure, including an index folder that cannot be opened, exits 1 with the
   error message on standard error and no traceback; an unknown command or missing argument exits
   2.
 

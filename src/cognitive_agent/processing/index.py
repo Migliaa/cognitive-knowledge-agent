@@ -11,8 +11,10 @@ from pydantic import Field
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
+    FieldCondition,
     Filter,
     FilterSelector,
+    MatchValue,
     PointIdsList,
     PointStruct,
     ScoredPoint,
@@ -29,6 +31,7 @@ COLLECTION = "notes"
 _SCROLL_PAGE = 1000
 _HEADING_SEPARATOR = " > "
 _MISMATCH = "the index holds vectors of another size; run rebuild"
+_OTHER_MODEL = "the index holds sections embedded by another model; run sync"
 
 
 class SearchHit(FrozenModel):
@@ -50,6 +53,10 @@ class SyncReport(FrozenModel):
 
 
 class IndexMismatchError(Exception):
+    pass
+
+
+class IndexOpenError(Exception):
     pass
 
 
@@ -95,8 +102,10 @@ class NotesIndex:
         if not self._directory.exists():
             return []
         with self._open() as client:
-            if not client.collection_exists(COLLECTION):
+            if not client.collection_exists(COLLECTION) or client.count(COLLECTION).count == 0:
                 return []
+            if client.count(COLLECTION, count_filter=self._other_models()).count:
+                raise IndexMismatchError(_OTHER_MODEL)
             (vector,) = self._embedder.embed([query])
             if len(vector) != _collection_size(client):
                 raise IndexMismatchError(_MISMATCH)
@@ -106,7 +115,7 @@ class NotesIndex:
     def _sync(self, result: NotesResult) -> SyncReport:
         wanted = self._wanted(result)
         with self._open() as client:
-            held = _held_ids(client)
+            held = _held_payloads(client)
             missing = [identifier for identifier in wanted if identifier not in held]
             for batch in batched(missing, MAX_BATCH):
                 entries = [wanted[identifier] for identifier in batch]
@@ -115,12 +124,20 @@ class NotesIndex:
             stale = sorted(held - wanted.keys())
             if stale:
                 client.delete(COLLECTION, points_selector=PointIdsList(points=list(stale)))
+            for identifier, entry in wanted.items():
+                payload = _payload(entry, self._embedder.model)
+                if identifier in held and held[identifier] != payload:
+                    client.overwrite_payload(COLLECTION, payload=payload, points=[identifier])
         return SyncReport(
             added=len(missing),
             removed=len(stale),
             unchanged=len(wanted) - len(missing),
             skipped=result.skipped,
         )
+
+    def _other_models(self) -> Filter:
+        current = FieldCondition(key="model", match=MatchValue(value=self._embedder.model))
+        return Filter(must_not=[current])
 
     def _wanted(self, result: NotesResult) -> dict[str, _Entry]:
         wanted: dict[str, _Entry] = {}
@@ -160,7 +177,10 @@ class NotesIndex:
 
     @contextmanager
     def _open(self) -> Iterator[QdrantClient]:
-        client = QdrantClient(path=str(self._directory))
+        try:
+            client = QdrantClient(path=str(self._directory))
+        except RuntimeError:
+            raise IndexOpenError("the index folder is in use by another process") from None
         try:
             yield client
         finally:
@@ -184,8 +204,8 @@ def _hit(point: ScoredPoint) -> SearchHit:
     return SearchHit.model_validate({**(point.payload or {}), "score": point.score})
 
 
-def _held_ids(client: QdrantClient) -> set[str]:
-    held: set[str] = set()
+def _held_payloads(client: QdrantClient) -> dict[str, dict[str, object]]:
+    held: dict[str, dict[str, object]] = {}
     if not client.collection_exists(COLLECTION):
         return held
     offset = None
@@ -194,10 +214,10 @@ def _held_ids(client: QdrantClient) -> set[str]:
             COLLECTION,
             limit=_SCROLL_PAGE,
             offset=offset,
-            with_payload=False,
+            with_payload=True,
             with_vectors=False,
         )
-        held.update(str(record.id) for record in records)
+        held.update({str(record.id): dict(record.payload or {}) for record in records})
         if offset is None:
             return held
 
