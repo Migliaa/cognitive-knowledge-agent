@@ -50,6 +50,9 @@ and reversible.
 - Each provider of a model connected through MCP receives the note text it asks for. `mission.md`
   is updated by the M2e PR.
 - Undoing a change needs its own design, since `notes/` is not under Git.
+- The interest profile is personal data sent to Azure and never committed. The M3 PR that creates
+  it adds it to the data boundaries in `mission.md` and covers its ignored path in
+  `tests/test_private_data_ignored.py`.
 
 ## Rejected alternatives
 
@@ -63,5 +66,11 @@ and reversible.
 
 ## Deferred
 
-The periodic review of time spent against what was learned (use 10 of #13) stays local and without
-a cloud model; it is not scheduled.
+M2d, M2e and M3 serve the uses of #13 that need semantic search over notes. The others are not
+scheduled:
+
+- use 8, interview answers generated from own projects and decisions;
+- use 9, items being learned brought on purpose into unrelated answers, whose list would be the
+  notes with `category: study`;
+- use 10, the periodic review of time spent against what was learned, which stays local and without
+  a cloud model.

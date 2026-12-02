@@ -30,6 +30,8 @@ that record. To be reconsidered if reading the whole inbox on every run becomes 
 The note format and the reading channel are decided in
 `docs/adr/0001-note-cards-and-reading-channel.md`.
 
+M3 may be split into several milestones, each with its own pull request and spec.
+
 Pass thresholds for M4 are written in its spec before the first evaluation run.
 
 ## Phase 2 (out of MVP scope)
