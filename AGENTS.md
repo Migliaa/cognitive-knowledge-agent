@@ -37,6 +37,16 @@ check fails, fix the cause; never route around it.
 Target near-zero comments (hook limit: 5% of lines). Express intent with names, types, and small
 functions. A comment is allowed only for a non-obvious *why* that code cannot carry.
 
+## Test Map
+
+- A property in `TESTS.md` states a design decision or a product behaviour, clear enough to explain
+  and defend in 30 seconds during review. A PR typically adds 1–3.
+- Hygiene and privacy rules the whole repository already follows (no network, no content in logs or
+  errors, writes only in the feature's own directory, plain error handling) get no new property,
+  unless the PR adds a new trust boundary.
+- Handle obvious defensive details in code and unit tests. Their tests go under an existing
+  property they prove, otherwise under `Other checks`.
+
 ## Gardening Rule
 
 When the same mistake is made or corrected twice, do not add prose here. Encode it as a ruff
@@ -50,6 +60,10 @@ rule, a mypy setting, a test, or a hook in `.claude/hooks/`, then commit it with
 4. Run `/clear` so implementation starts from the spec, not from the conversation.
 5. Implement against `validation.md`; every acceptance criterion maps to a test or an artifact.
 6. Run `sdd-changelog` before merge.
+
+A cohesive module or roadmap milestone ships as one PR. Propose a split, such as into `a`/`b`/`c`,
+only when the PR would be too large to review, and split nothing without the user's explicit
+confirmation.
 
 `.claude/hooks/enforce-sdd.py` blocks `src/` edits on `main`/`master` or without constitution and
 spec files, via `Edit`/`Write` only (not shell writes). It checks that files exist, not commit or
