@@ -39,7 +39,9 @@ the section text. Paths are relative to `notes/`, in POSIX form.
   unchanged notes makes no embedding call. After a failure midway the finished batches stay and
   the next `sync` embeds only the rest. A change of model name replaces every point. If the new
   vectors have a size different from the collection's, `sync` raises `IndexMismatchError` and
-  changes nothing. A note section whose id is held but whose source, date or section
+  changes nothing. The size is compared with the collection, which the first batch of an empty
+  index defines; a later batch of another size in the same run is an embedding failure, so the
+  finished batches stay and the next `sync` stops at the same check. A note section whose id is held but whose source, date or section
   number changed gets its stored fields rewritten, with no embedding call.
 - **R7** `rebuild` deletes the collection and runs `sync`, so that the index holds exactly the
   sections of the current notes. It works when `qdrant_data/` does not exist yet.

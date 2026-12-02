@@ -1,5 +1,6 @@
 import logging
 import traceback
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -195,6 +196,26 @@ def test_size_mismatch_stops_sync(notes: Path, directory: Path) -> None:
         NotesIndex(directory, FakeEmbedder(model="second-model", size=6)).sync(notes)
 
     assert stored(directory) == before
+
+
+class ResizingEmbedder(FakeEmbedder):
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        vectors = super().embed(texts)
+        self.size = 6
+        return vectors
+
+
+def test_size_change_between_batches_keeps_finished_batches(notes: Path, directory: Path) -> None:
+    for number in range(70):
+        write_note(notes, f"note-{number:02}.md", f"Text of note {number}.")
+
+    with pytest.raises(IndexMismatchError, match="rebuild"):
+        NotesIndex(directory, ResizingEmbedder(size=4)).sync(notes)
+
+    assert len(stored_ids(directory)) == 64
+    report = NotesIndex(directory, FakeEmbedder(size=4)).sync(notes)
+
+    assert (report.added, report.unchanged) == (6, 64)
 
 
 def test_rebuild_matches_notes(notes: Path, directory: Path) -> None:

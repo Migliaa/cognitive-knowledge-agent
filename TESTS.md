@@ -229,6 +229,7 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_removed_sections_are_deleted` — a deleted note leaves the index
 - `test_sync_reports_skipped_files` — files that cannot be read are listed in the report
 - `test_interrupted_sync_resumes` — a failure on the second batch keeps the first, the next run does the rest *(edge)*
+- `test_size_change_between_batches_keeps_finished_batches` — a service that changes vector size mid-run is a failure like any other *(edge)*
 - `test_model_change_replaces_points` — another model name replaces every point
 - `test_size_mismatch_stops_sync` — vectors of another size change nothing and ask for a rebuild *(edge)*
 - `test_rebuild_matches_notes` — after stale points and a wrong vector size, only current sections remain *(edge)*
