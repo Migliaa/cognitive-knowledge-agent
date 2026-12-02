@@ -14,7 +14,9 @@ independent of GitHub issue and pull request numbers.
 | M2c | Converters that turn other formats into Markdown in `inbox/`: saved web pages locally, PDFs through Azure AI Document Intelligence | `ingestion/` |
 | M2d | Note card format: category, type, takeaway and validity in the header, kept and filtered by the index (issue #20) | `processing/`, `ingestion/` |
 | M2e | Local MCP server for any MCP client, to search the notes and save a text into `inbox/` (issue #21) | `src/cognitive_agent/` |
-| M3 | Curator agent on Azure AI Foundry SDK with RAG tool calling (create, update, discard) that writes short note cards; interest profile built by interview; CLI approval for ambiguous or contradictory cases, other changes listed and reversible; its own record of processed inbox texts, which can be reset (issue #22) | `src/cognitive_agent/agent/` |
+| M3a | Record of processed inbox texts and marks for duplicate texts, both reversible and resettable, without a model (issues #22 and #11) | `processing/` |
+| M3b | Writing of note cards, with changes that can be undone, without a model (issue #22) | `processing/` |
+| M3c | Curator agent on Azure AI Foundry SDK with RAG tool calling (create, update, discard); interest profile built by interview; CLI approval for ambiguous or contradictory cases, other changes listed and reversible (issue #22) | `src/cognitive_agent/agent/` |
 | M4 | Evaluation suite of 20 to 25 synthetic edge cases | `evals/` |
 
 M1 is fully local and deterministic, and produces no report.
@@ -24,14 +26,17 @@ cleaned and deduplicated for the curator. Embeddings are computed on Azure behin
 that tests can replace. No milestone before M3 summarizes or merges texts with a model: that is
 the curator's job.
 
-M2a keeps no state between runs, so the record of processed texts belongs to M3. A new curator, a
-change of embedding provider or a failed run can then process the same texts again by resetting
-that record. To be reconsidered if reading the whole inbox on every run becomes too slow.
+M2a keeps no state between runs, so the record of processed texts belongs to M3a. A new curator or
+a failed run can then process the same texts again by resetting that record, which keeps the
+duplicate marks and leaves `inbox/` and `notes/` untouched. A change of embedding model needs no
+reset, because the index is rebuilt from the notes. To be reconsidered if reading the whole inbox
+on every run becomes too slow.
 
 The note format and the reading channel are decided in
 `docs/adr/0001-note-cards-and-reading-channel.md`.
 
-M3 may be split into several milestones, each with its own pull request and spec.
+M3 is split into M3a, M3b and M3c. M3a needs only M2a, M3b needs M2d, and M3c needs M2b, M2e,
+M3a and M3b.
 
 Pass thresholds for M4 are written in its spec before the first evaluation run.
 
