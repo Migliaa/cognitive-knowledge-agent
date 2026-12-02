@@ -20,6 +20,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 - Local Qdrant index of the note sections, whose `sync` embeds only new sections, resumes after an interruption and drops removed ones, with `rebuild` and a `search` that returns the closest sections.
 - Search refuses an index built with another model and `sync` refreshes the source, date and section number of unchanged sections without embedding them.
 - Command line `python -m cognitive_agent.processing` with `sync`, `rebuild` and `search`.
+- Record in `local/record/` of the processed inbox texts and of the texts that repeat another, so that only the texts still to process are offered; a duplicate is offered again when its original leaves the inbox.
+- Removal of single marks and separate resets for the two kinds, without changing `inbox/` or `notes/`; a damaged record file is reported and left as it is until its reset.
 
 ### Changed
 
@@ -28,3 +30,4 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 - Development workflow: feature specs aim for 5–12 requirements, the pull request template asks for a short description with collapsible evidence, and CodeRabbit reviews are less verbose.
 - Development workflow: the pull request template opens with problem and solution, the local reviewers report only blocking, high and real medium findings, and the test map check rejects a test name defined twice.
 - Scope: `inbox/` is the only source of new content and Notion is no longer one; M2 is split into inbox ingestion (M2a), the note index (M2b) and format converters (M2c).
+- Scope: M3 is split into the processing record (M3a), the writing of note cards (M3b) and the curator agent (M3c).
