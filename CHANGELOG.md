@@ -15,8 +15,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 - Conservative cleaning that leaves code blocks untouched, and merging of files with the same cleaned text under one identifier that lists them all.
 - Splitting of long texts into sections along headings, paragraphs and sentences, with the enclosing headings and, after a cut not placed before a heading, the previous sentences as separate context.
 
+- Reading of the curated notes in `notes/` with the inbox rules, one note per file, split into sections of at most 4000 characters.
+- Embeddings on Azure through `httpx` with batches of 64, three attempts with a wait on passing failures, and errors that never quote note text, a question or the key.
+- Local Qdrant index of the note sections, whose `sync` embeds only new sections, resumes after an interruption and drops removed ones, with `rebuild` and a `search` that returns the closest sections.
+- Command line `python -m cognitive_agent.processing` with `sync`, `rebuild` and `search`.
+
 ### Changed
 
+- Data boundaries: search questions go to Azure to be embedded, and note text shown to Claude Code reaches Anthropic.
 - Development workflow: feature specs aim for 5–12 requirements, the pull request template asks for a short description with collapsible evidence, and CodeRabbit reviews are less verbose.
 - Development workflow: the pull request template opens with problem and solution, the local reviewers report only blocking, high and real medium findings, and the test map check rejects a test name defined twice.
 - Scope: `inbox/` is the only source of new content and Notion is no longer one; M2 is split into inbox ingestion (M2a), the note index (M2b) and format converters (M2c).

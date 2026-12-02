@@ -82,6 +82,7 @@ class NotesIndex:
         result = read_notes(notes_root)
         with self._open() as client:
             if client.collection_exists(COLLECTION):
+                # Local mode may keep the storage file; old points would break a new vector size.
                 client.delete(COLLECTION, points_selector=FilterSelector(filter=Filter()))
                 client.delete_collection(COLLECTION)
         return self._sync(result)
