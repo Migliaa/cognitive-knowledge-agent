@@ -3,7 +3,11 @@ name = "cognitive-agent"
 version = "0.1.0"
 description = "Cognitive knowledge agent"
 requires-python = ">=3.12"
-dependencies = ["httpx", "pydantic>=2"]
+dependencies = [
+    "httpx",
+    "pydantic>=2",
+    "qdrant-client>=1.20.0",
+]
 
 [dependency-groups]
 dev = ["pytest", "ruff", "mypy"]

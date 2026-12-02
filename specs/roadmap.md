@@ -1,7 +1,8 @@
 # Roadmap
 
-Each MVP milestone is one pull request with its own feature spec in `specs/features/<name>/`.
-Milestone names are independent of GitHub issue and pull request numbers.
+Each MVP milestone is one pull request with its own feature spec in
+`specs/features/<milestone>-<name>/`, such as `m2a-inbox-ingestion/`. Milestone names are
+independent of GitHub issue and pull request numbers.
 
 ## MVP
 

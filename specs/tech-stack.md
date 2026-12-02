@@ -19,15 +19,15 @@ source, so processing and the agent do not change.
 ## Storage
 
 - Curated notes: local Markdown files in `notes/` (source of truth)
-- Vector database: Qdrant in local on-disk mode, stored in `qdrant_data/`, with a later path to
-  Docker or Qdrant Cloud. Moving to Qdrant Cloud would change the data boundaries in `mission.md`.
+- Vector database: Qdrant in local on-disk mode through `qdrant-client`, stored in `qdrant_data/`,
+  with a later path to Docker or Qdrant Cloud. Moving to Qdrant Cloud would change the data boundaries in `mission.md`.
 - `inbox/`, `notes/` and `qdrant_data/` sit at the repository root and are ignored by Git;
   `tests/test_private_data_ignored.py` enforces it.
 
 ## AI
 
 - Curator agent: Azure AI Foundry SDK, with tool calling over the RAG
-- Embeddings: a model hosted on Azure AI Foundry
+- Embeddings: a model hosted on Azure AI Foundry, called with `httpx` (no Azure SDK)
 - PDF conversion: Azure AI Document Intelligence, which returns Markdown with formulas
 - Evaluations: Azure AI Foundry Evaluations
 

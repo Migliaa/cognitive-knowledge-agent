@@ -25,7 +25,8 @@ check fails, fix the cause; never route around it.
 
 - No `# noqa`, `# type: ignore`, `# pyright: ignore`, `# fmt: off`.
 - No `sleep()` / `time.sleep()` / `asyncio.sleep()` to hide races or wait for state; wait on a
-  condition or fix the ordering.
+  condition or fix the ordering. The one exception is `_pause`, the pause between attempts in
+  `src/cognitive_agent/processing/embedding.py`; `Event().wait()` counts as `sleep()` everywhere.
 - No bare `except:` or `except Exception:` that swallows errors.
 - No comments tagged `hack`, `workaround`, `temporary`.
 - No weakening of lint, type, or test config to make a failure disappear.
