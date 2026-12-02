@@ -9,6 +9,8 @@ sites are right.
 
 ## Properties
 
+The numbers of removed properties are not reused.
+
 ### P1 — The client connects only to ActivityWatch on this machine, without proxies or redirects
 
 - `test_accepts_loopback_urls` — the three local host names are accepted *(edge)*
@@ -20,14 +22,6 @@ sites are right.
 ### P2 — Of a web address only the site name is kept
 
 - `test_only_host_name_is_retained` — everything but the host is dropped, other addresses give no site *(edge)*
-
-### P3 — Errors and printed objects show no recorded data or inbox text, and ingestion writes no logs
-
-- `test_errors_do_not_expose_recorded_values` — no error text, attribute or traceback quotes them *(edge)*
-- `test_model_repr_hides_recorded_values` — printing any model, nested ones included, hides them
-- `test_unencodable_bucket_id_stays_one_request` — a malformed bucket id raises no error that would quote it *(edge)*
-- `test_errors_do_not_quote_content` — text from read and skipped inbox files appears in no error or printed object *(edge)*
-- `test_no_logs_are_written` — reading and skipping inbox files logs nothing
 
 ### P4 — No stretch of time is counted twice
 
@@ -192,15 +186,10 @@ All these tests use throwaway repositories.
 - `test_worktree_check_is_silent_in_main_checkout` — only linked worktrees are checked
 - `test_worktree_check_is_silent_outside_a_repository` — no repository, no output *(edge)*
 
-### P18 — Notes are read from `notes/` only and left unchanged, and nothing shows note text, a question or the key
+### P18 — Azure is reached only over `https` without proxies or redirects, and nothing shows note text, a question or the key
 
-Azure is reached only over `https`, without proxies or redirects. All these tests run with network
-connections blocked, and Azure is replaced by fixed replies.
+All these tests run with network connections blocked, and Azure is replaced by fixed replies.
 
-- `test_notes_follow_inbox_reading_rules` — the same files, skip reasons, headers and fallbacks as the inbox *(edge)*
-- `test_missing_notes_root_raises` — no folder, or a file in its place, is an error *(edge)*
-- `test_identical_bodies_stay_two_notes` — unlike inbox texts, two files are two notes *(edge)*
-- `test_notes_are_unchanged` — same files, bytes and modification times after reading *(edge)*
 - `test_config_errors_name_the_variable` — a missing or empty variable is named, never its value *(edge)*
 - `test_insecure_endpoint_is_refused_without_quoting_it` — an `http` address is an error that does not repeat it *(edge)*
 - `test_request_shape` — address, key header, deployment name and input order
@@ -244,14 +233,6 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_search_before_sync_after_a_model_change_asks_for_sync` — vectors of another model are never compared *(edge)*
 - `test_search_empty_index` — no index, or an empty one, gives nothing *(edge)*
 
-### P22 — The command line ends with 0, 1 for a failure with one line of message, or 2 for wrong use
-
-- `test_sync_rebuild_search_output` — the summary of each command and the order of hits
-- `test_search_without_matches_says_so` — an empty answer is stated
-- `test_failures_exit_one_without_traceback` — missing folder, embedding failure, missing setting, bad limit *(edge)*
-- `test_unusable_index_folder_exits_one_without_traceback` — a file in place of the folder, and a folder held by another process *(edge)*
-- `test_usage_errors_exit_two` — no command, no question, unknown command, limit that is not a number *(edge)*
-
 ### P23 — An inbox text is offered until it is marked as processed, or as duplicate of a text that is present
 
 Each mark can be removed, and the two kinds of mark can be reset independently.
@@ -264,23 +245,8 @@ Each mark can be removed, and the two kinds of mark can be reset independently.
 - `test_duplicate_chains_are_accepted` — only the last original of a chain is offered
 - `test_marks_can_be_listed_and_removed` — also for absent texts and missing marks *(edge)*
 - `test_resets_are_independent` — each reset leaves the other kind as it was
-- `test_reset_recovers_a_damaged_file` — a damaged file can still be reset *(edge)*
-- `test_reset_removes_a_directory_only_when_empty` — in place of a file; one with content stays *(edge)*
-
-### P24 — The record keeps only ids on this machine and shows no content, and an error leaves the previous state
-
-All these tests run with network connections blocked.
-
 - `test_unknown_text_cannot_be_marked_processed` — an id that is not in the inbox writes nothing *(edge)*
 - `test_invalid_duplicate_marks_are_refused` — unknown id, itself, a loop or a second original *(edge)*
-- `test_damaged_record_is_reported` — unreadable file, broken JSON, wrong shape, no id or a loop *(edge)*
-- `test_failed_write_keeps_previous_content` — the old file stays when the replacement fails *(edge)*
-- `test_only_the_record_directory_changes` — inbox and notes keep bytes and modification times
-- `test_write_does_not_reuse_an_existing_file` — a link left in the record directory changes no note *(edge)*
-- `test_record_holds_only_ids` — two files with ids and nothing else
-- `test_default_record_directory` — `local/record`, which Git ignores
-- `test_record_errors_do_not_quote_content` — neither file content nor the id passed in *(edge)*
-- `test_record_writes_no_logs` — marks, resets and errors log nothing
 
 ## Other checks
 
@@ -305,9 +271,25 @@ Building sessions: `test_sessions_are_per_page_by_default`, `test_grouped_sites`
 Invalid parameters: `test_rejects_negative_margin`, `test_rejects_negative_tolerance`,
 `test_rejects_negative_thresholds`.
 
-Reading notes: `test_notes_are_split_into_sections`, `test_notes_reject_small_limit`.
+Reading notes: `test_notes_are_split_into_sections`, `test_notes_reject_small_limit`,
+`test_notes_follow_inbox_reading_rules`, `test_missing_notes_root_raises`,
+`test_identical_bodies_stay_two_notes`, `test_notes_are_unchanged`.
 
 Calling Azure: `test_batches_of_64`.
+
+Command line: `test_sync_rebuild_search_output`, `test_search_without_matches_says_so`,
+`test_failures_exit_one_without_traceback`, `test_unusable_index_folder_exits_one_without_traceback`,
+`test_usage_errors_exit_two`.
+
+Record files: `test_damaged_record_is_reported`, `test_failed_write_keeps_previous_content`,
+`test_reset_recovers_a_damaged_file`, `test_reset_removes_a_directory_only_when_empty`,
+`test_only_the_record_directory_changes`, `test_write_does_not_reuse_an_existing_file`,
+`test_record_holds_only_ids`, `test_default_record_directory`.
+
+Errors, printed objects and logs: `test_errors_do_not_expose_recorded_values`,
+`test_model_repr_hides_recorded_values`, `test_unencodable_bucket_id_stays_one_request`,
+`test_errors_do_not_quote_content`, `test_no_logs_are_written`,
+`test_record_errors_do_not_quote_content`, `test_record_writes_no_logs`.
 
 Waiting: `test_sleep_is_reported_outside_the_retry_pause`, `test_sleep_is_reported_in_other_functions_of_the_same_file`, `test_event_wait_is_reported_everywhere`,
 `test_no_file_waits_without_the_exception`.
