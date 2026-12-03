@@ -23,6 +23,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 - Command line `python -m cognitive_agent.processing` with `sync`, `rebuild` and `search`.
 - Record in `local/record/` of the processed inbox texts and of the texts that repeat another, so that only the texts still to process are offered; a duplicate is offered again when its original leaves the inbox.
 - Removal of single marks and separate resets for the two kinds, without changing `inbox/` or `notes/`; a damaged record file is reported and left as it is until its reset.
+- Note header keys `category`, `type`, `takeaway` and `valid_for`, links written as `[[name]]`, and `category` read from inbox texts; a note with an unknown or empty value among them is skipped and leaves the index at the next `sync`.
+- Nine built-in card types with section templates, and local templates in `notes/.types/`.
+- Creation and update of cards, creation of templates and adding of images in `notes/figures/`, written all or nothing and undoable from a history kept in `local/changes/`.
+- Search results with the card fields and links, and filters by category and type, also as `search --category` and `--type`; the `takeaway` is part of the embedded text.
 
 ### Changed
 
