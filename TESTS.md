@@ -7,6 +7,9 @@ All tests use invented data. The ActivityWatch tests replace the local server wi
 replies, so a green run does not show that a real server answers that way or that the assigned
 sites are right.
 
+Put a test under an existing property when one covers it; "Pull requests" in `AGENTS.md` says what
+deserves a new one.
+
 ## Properties
 
 ### P1 — The client connects only to ActivityWatch on this machine, without proxies or redirects

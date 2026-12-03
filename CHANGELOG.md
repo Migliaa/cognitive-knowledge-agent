@@ -30,6 +30,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- Development workflow: a pull request aims for 1–3 properties and requirements that its author can defend, is not split without approval, and its description states decisions and their reasons for an engineering reviewer.
 - Data boundaries: search questions go to Azure to be embedded, and note text shown to Claude Code reaches Anthropic.
 - Development workflow: `sleep()` is allowed only in the pause between embedding attempts, and the edit hook now also reports `Event().wait()`, with a test that lists every use.
 - Development workflow: feature specs aim for 5–12 requirements, the pull request template asks for a short description with collapsible evidence, and CodeRabbit reviews are less verbose.
