@@ -292,6 +292,7 @@ The capture tests run with network connections blocked and YouTube replaced by f
 - `test_bad_image_is_refused` — missing, not an image or too large, and nothing is written *(edge)*
 - `test_missing_video_is_refused` — a video that does not exist writes nothing *(edge)*
 - `test_command_output_and_exit_codes` — a failed write leaves no file of the capture *(edge)*
+- `test_linked_image_is_not_reused` — a link in place of a stored image stops the capture *(edge)*
 
 ### P26 — A capture without a transcript is still saved and says why
 

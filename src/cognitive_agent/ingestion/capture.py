@@ -307,7 +307,11 @@ def _write(inbox: Path, stem: str, content: bytes, figures: dict[str, bytes]) ->
 
 
 def _store_image(path: Path, data: bytes, created: list[Path]) -> None:
-    if not _create(path, data, created) and path.read_bytes() != data:
+    if _create(path, data, created):
+        return
+    if path.is_symlink() or path.is_junction():
+        raise OSError(f"an image file is a link: {path}")
+    if path.read_bytes() != data:
         raise OSError(f"an image file does not match its name: {path}")
 
 

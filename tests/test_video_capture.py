@@ -233,6 +233,20 @@ def test_images_are_stored_by_content(tmp_path: Path, inbox: Path) -> None:
     assert (inbox / expected[1]).read_bytes() == JPEG
 
 
+def test_linked_image_is_not_reused(
+    tmp_path: Path, inbox: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    png = image(tmp_path, "one.png", PNG)
+    capture(LINK, inbox=inbox, source=FakeSource(), images=[png])
+    before = files_in(inbox)
+    monkeypatch.setattr(Path, "is_symlink", lambda path: path.suffix == ".png")
+
+    with pytest.raises(OSError, match="is a link"):
+        capture(LINK, inbox=inbox, source=FakeSource(), images=[png])
+
+    assert files_in(inbox) == before
+
+
 def test_same_text_joins_images(tmp_path: Path, inbox: Path) -> None:
     captured = tmp_path / "captured"
     for name, data in (("one.png", PNG), ("two.jpg", JPEG)):
