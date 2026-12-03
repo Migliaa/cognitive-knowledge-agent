@@ -14,6 +14,9 @@ dependencies = [
 [dependency-groups]
 dev = ["pytest", "ruff", "mypy", "types-requests"]
 
+[tool.setuptools.package-data]
+"cognitive_agent.processing" = ["builtin_types/*.md"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

@@ -106,3 +106,31 @@ def test_usage_errors_exit_two(workspace: Path, capsys: pytest.CaptureFixture[st
     for argv in ([], ["search"], ["unknown"], ["search", "question", "--limit", "many"]):
         assert run(argv) == 2
         assert "usage" in capsys.readouterr().err
+
+
+def test_search_command_filters_and_shows_fields(
+    workspace: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    header = "---\ncategory: study\ntype: concept\ntakeaway: Kept idea\nvalid_for: v1\n---\n"
+    write_note(workspace / "notes", "card.md", header + "Card body, see [[one]] and [[two]].")
+    write_note(workspace / "notes", "plain.md", "Plain body.")
+    assert run(["sync"]) == 0
+    capsys.readouterr()
+
+    assert run(["search", "ask", "--category", "study", "--type", "concept"]) == 0
+    card = capsys.readouterr().out
+    assert "card.md" in card and "plain.md" not in card
+    for shown in ("category: study", "type: concept", "takeaway: Kept idea", "valid_for: v1"):
+        assert shown in card
+    assert "links: one, two" in card
+
+    assert run(["search", "ask", "--category", "reference"]) == 0
+    plain = capsys.readouterr().out
+    assert "plain.md" in plain and "category: reference" in plain
+    assert not any(label in plain for label in ("type:", "takeaway:", "valid_for:", "links:"))
+
+    assert run(["search", "ask", "--type", "recipe"]) == 0
+    assert "no matches" in capsys.readouterr().out
+
+    assert run(["search", "ask", "--category", "unknown"]) == 2
+    assert "usage" in capsys.readouterr().err

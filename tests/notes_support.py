@@ -1,5 +1,6 @@
 import hashlib
 import os
+import sys
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,23 @@ def write_note(root: Path, name: str, content: str | bytes = "Some text.") -> Pa
     path.write_bytes(content.encode() if isinstance(content, str) else content)
     os.utime(path, (MODIFIED.timestamp(), MODIFIED.timestamp()))
     return path
+
+
+def make_directory_link(link: Path, target: Path) -> None:
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def snapshot(root: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
 
 
 class FakeEmbedder:

@@ -40,7 +40,8 @@ functions. A comment is allowed only for a non-obvious *why* that code cannot ca
 ## Gardening Rule
 
 When the same mistake is made or corrected twice, do not add prose here. Encode it as a ruff
-rule, a mypy setting, a test, or a hook in `.claude/hooks/`, then commit it with the fix.
+rule, a mypy setting, a test, or a hook in `.claude/hooks/`, then commit it with the fix. Only
+when no check can judge it, add one line to the section it belongs to.
 
 ## Spec-Driven Development
 
@@ -55,15 +56,28 @@ rule, a mypy setting, a test, or a hook in `.claude/hooks/`, then commit it with
 spec files, via `Edit`/`Write` only (not shell writes). It checks that files exist, not commit or
 approval; one complete feature spec unlocks all later features.
 
-## Review
+## Pull requests
 
-Before opening a PR, run the `security-reviewer` and `pattern-reviewer` agents. Fill every
-section of `.github/pull_request_template.md`.
+- **Defendable.** The human author must be able to explain and defend every property, requirement
+  and key choice in 30 seconds of review, without implementation trivia.
+- **Scope.** A PR is one complete, coherent unit of value. Never split a feature or milestone into
+  several PRs (such as `M3a`, `M3b`) before proposing the split and getting explicit approval.
+- **Properties and requirements.** Aim for 1–3 per PR, each stating observable product behavior or
+  a real architectural choice. Add none for what is obvious or already guaranteed repository-wide
+  (this file, the data boundaries in `specs/mission.md`, existing properties in `TESTS.md`),
+  unless the PR introduces a new system boundary.
+- **Description.** Fill `.github/pull_request_template.md` for an engineering reviewer, not as a
+  commit-by-commit log. Key choices are domain decisions, boundaries, patterns and tradeoffs, with
+  why not the alternative; typing stubs, helpers, internal refactors and lint fixes stay in
+  `plan.md` or the diff. Use the spec's domain and architecture terms. The description is public
+  and read by technical reviewers, so it never explains a library or tool in parentheses;
+  explanations meant for the user go in the chat. Reference the issue with `Closes #<n>`.
+- **Before opening.** Run the `security-reviewer` and `pattern-reviewer` agents.
 
 ## Git
 
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
-- One logical change per commit. PRs reference an issue with `Closes #<n>`.
+- One logical change per commit.
 - Never commit secrets, `.env`, or tokens. Read credentials from environment variables.
 - New branches and worktrees start from `main` or `origin/main`. `.claude/hooks/guard-git.py` blocks
   other bases, commits and pushes to `main`, `git reset --hard` and forced `git clean`;
