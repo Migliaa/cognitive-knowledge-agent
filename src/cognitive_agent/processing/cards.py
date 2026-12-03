@@ -120,14 +120,13 @@ def plan_writes(notes_root: Path, operations: Sequence[Operation]) -> list[Plann
 
 
 def passes_through_link(root: Path, relative: str) -> bool:
+    """Look for a link in the path; above an absolute root the folders are not examined."""
+    chain = [root] if root.is_absolute() else [*reversed(root.parents), root]
     path = root
-    if path.is_symlink() or path.is_junction():
-        return True
     for part in PurePosixPath(relative).parts:
         path /= part
-        if path.is_symlink() or path.is_junction():
-            return True
-    return False
+        chain.append(path)
+    return any(folder.is_symlink() or folder.is_junction() for folder in chain)
 
 
 def read_current(notes_root: Path, relative: str) -> bytes | None:

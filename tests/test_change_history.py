@@ -181,7 +181,49 @@ def test_undo_of_interrupted_change(
     (change,) = store.changes()
     store.undo(change.id)
 
-    assert {path: data for path, data in snapshot(notes).items() if path.endswith(".md")} == before
+    assert snapshot(notes) == before
+    assert store.changes()[0].undone
+
+
+@pytest.mark.parametrize("stopped_during", ["apply", "undo"])
+def test_undo_removes_staging_files_left_by_a_killed_run(
+    notes: Path, store: NoteStore, monkeypatch: pytest.MonkeyPatch, stopped_during: str
+) -> None:
+    write_note(notes, "old.md", ORIGINAL)
+    before = snapshot(notes)
+    operations: list[Operation] = [UpdateCard(card=card("old"))]
+    change = store.apply(operations) if stopped_during == "undo" else None
+    replace = os.replace
+
+    def killed(source: str | Path, target: str | Path) -> None:
+        if Path(target).name == "old.md":
+            raise KeyboardInterrupt
+        replace(source, target)
+
+    with monkeypatch.context() as dead:
+        dead.setattr(os, "replace", killed)
+        dead.setattr(Path, "unlink", lambda *arguments, **options: None)
+        with pytest.raises(KeyboardInterrupt):
+            if change is None:
+                store.apply(operations)
+            else:
+                store.undo(change.id)
+    assert len(snapshot(notes)) == 2
+
+    (listed,) = store.changes()
+    store.undo(listed.id)
+
+    assert snapshot(notes) == before
+
+
+def test_undo_ignores_a_file_it_would_not_remove(notes: Path, store: NoteStore) -> None:
+    image = AddImage(data=PNG)
+    change = store.apply([image])
+    (notes / "figures" / image.name).unlink()
+    write_note(notes, "user.md", f"![diagram](figures/{image.name})")
+
+    store.undo(change.id)
+
     assert store.changes()[0].undone
 
 
@@ -328,6 +370,23 @@ def test_links_are_not_written_through(
     assert sorted(path.name for path in outside.iterdir()) == sorted(before)
 
 
+@pytest.mark.parametrize("linked", ["notes", "history"])
+def test_folders_above_a_relative_root_are_not_links(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, linked: str
+) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    monkeypatch.chdir(tmp_path)
+    make_directory_link(tmp_path / "linked", outside)
+    notes_root = Path("linked/notes") if linked == "notes" else Path("notes")
+    history = Path("linked/changes") if linked == "history" else Path("local/changes")
+
+    with pytest.raises((ChangeError, InvalidChangeError)):
+        NoteStore(notes_root, history).apply([CreateCard(card=card("a"))])
+
+    assert list(outside.iterdir()) == []
+
+
 @pytest.mark.parametrize("linked", ["entry", "target"])
 def test_links_are_not_undone_through(
     notes: Path, store: NoteStore, history: Path, tmp_path: Path, linked: str
@@ -354,10 +413,23 @@ def test_links_are_not_undone_through(
 
 @pytest.mark.parametrize(
     "damage",
-    ["not_json", "wrong_shape", "other_id", "missing_manifest", "missing_bytes", "stray_file"],
+    [
+        "not_json",
+        "wrong_shape",
+        "other_id",
+        "missing_manifest",
+        "missing_bytes",
+        "stray_file",
+        "repeated_file",
+        "not_regular",
+    ],
 )
 def test_damaged_history_is_reported(
-    notes: Path, store: NoteStore, history: Path, damage: str
+    notes: Path,
+    store: NoteStore,
+    history: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    damage: str,
 ) -> None:
     write_note(notes, "old.md", ORIGINAL)
     change = store.apply([UpdateCard(card=card("old"))])
@@ -376,6 +448,17 @@ def test_damaged_history_is_reported(
         manifest.unlink()
     elif damage == "missing_bytes":
         (folder / "0.before").unlink()
+    elif damage == "repeated_file":
+        entry = json.loads(manifest.read_text(encoding="utf-8"))
+        entry["files"] *= 2
+        manifest.write_text(json.dumps(entry), encoding="utf-8")
+        for kind in ("before", "after"):
+            (folder / f"1.{kind}").write_bytes((folder / f"0.{kind}").read_bytes())
+    elif damage == "not_regular":
+        is_file = Path.is_file
+        monkeypatch.setattr(
+            Path, "is_file", lambda path: path.name != manifest.name and is_file(path)
+        )
     else:
         name = OTHER_ID
         (history / name).write_text("not a folder", encoding="utf-8")

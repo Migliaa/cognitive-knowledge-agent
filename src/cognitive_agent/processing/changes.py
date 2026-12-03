@@ -7,9 +7,9 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
-from typing import Annotated, NamedTuple
+from typing import Annotated, Literal, NamedTuple
 
-from pydantic import AfterValidator, ConfigDict, Field
+from pydantic import AfterValidator, ConfigDict, Field, field_validator
 
 from cognitive_agent.ingestion.inbox import (
     FIGURES_DIRECTORY,
@@ -87,6 +87,13 @@ class Change(FrozenModel):
     undone: bool
     files: tuple[ChangedFile, ...]
 
+    @field_validator("files")
+    @classmethod
+    def _name_each_file_once(cls, files: tuple[ChangedFile, ...]) -> tuple[ChangedFile, ...]:
+        if len({file.path.casefold() for file in files}) != len(files):
+            raise ValueError("a file is recorded twice")
+        return files
+
 
 class _Stored(NamedTuple):
     path: str
@@ -136,13 +143,14 @@ class NoteStore:
             return
         try:
             pending = self._files_to_restore(stored)
-            self._refuse_removing_what_is_used(stored)
-            self._refuse_restoring_without_template(change, stored)
+            self._refuse_removing_what_is_used(stored, pending)
+            self._refuse_restoring_without_template(change, pending)
         except OSError:
             raise ChangeError(f"cannot read the notes: {self._notes_root}") from None
         try:
+            self._remove_leftovers(change, stored)
             for file in reversed(pending):
-                self._restore(file)
+                self._restore(change, stored.index(file), file)
             self._save_manifest(
                 self._directory / change_id, change.model_copy(update={"undone": True})
             )
@@ -174,10 +182,10 @@ class NoteStore:
         made: list[Path] = []
         written: list[_Stored] = []
         try:
-            for write in writes:
+            for number, write in enumerate(writes):
                 target = self._notes_root / write.path
                 made.extend(_make_folders(target.parent))
-                _replace(target, write.content)
+                _replace(target, write.content, _staged(target, change.id, number))
                 written.append(_Stored(write.path, write.previous, write.content))
         except OSError:
             self._take_back(change, written, made)
@@ -185,8 +193,8 @@ class NoteStore:
 
     def _take_back(self, change: Change, written: Sequence[_Stored], made: Sequence[Path]) -> None:
         try:
-            for file in reversed(written):
-                self._restore(file)
+            for number, file in reversed(list(enumerate(written))):
+                self._restore(change, number, file)
             for folder in reversed(made):
                 folder.rmdir()
             shutil.rmtree(self._directory / change.id)
@@ -195,12 +203,18 @@ class NoteStore:
                 f"cannot write the notes, undo the change to restore them: {change.id}"
             ) from None
 
-    def _restore(self, file: _Stored) -> None:
+    def _restore(self, change: Change, number: int, file: _Stored) -> None:
         target = self._notes_root / file.path
         if file.before is None:
             target.unlink(missing_ok=True)
         elif read_current(self._notes_root, file.path) != file.before:
-            _replace(target, file.before)
+            _replace(target, file.before, _staged(target, change.id, number))
+
+    def _remove_leftovers(self, change: Change, stored: Sequence[_Stored]) -> None:
+        """Drop what a run killed between staging a file and putting it in place left behind."""
+        for number, file in enumerate(stored):
+            if not passes_through_link(self._notes_root, file.path):
+                _staged(self._notes_root / file.path, change.id, number).unlink(missing_ok=True)
 
     def _files_to_restore(self, stored: Sequence[_Stored]) -> list[_Stored]:
         pending: list[_Stored] = []
@@ -215,8 +229,10 @@ class NoteStore:
             pending.append(file)
         return pending
 
-    def _refuse_removing_what_is_used(self, stored: Sequence[_Stored]) -> None:
-        removed = [PurePosixPath(file.path) for file in stored if file.before is None]
+    def _refuse_removing_what_is_used(
+        self, stored: Sequence[_Stored], pending: Sequence[_Stored]
+    ) -> None:
+        removed = [PurePosixPath(file.path) for file in pending if file.before is None]
         templates = {
             path.stem
             for path in removed
@@ -231,12 +247,15 @@ class NoteStore:
             ):
                 raise UndoRefusedError(f"a note uses a file the undo would remove: {path}")
 
-    def _refuse_restoring_without_template(self, change: Change, stored: Sequence[_Stored]) -> None:
-        removed = {file.path for file in stored if file.before is None}
+    def _refuse_restoring_without_template(
+        self, change: Change, pending: Sequence[_Stored]
+    ) -> None:
+        removed = {file.path for file in pending if file.before is None}
+        restored = {file.path for file in pending}
         available = _type_names(self._notes_root)
         for file in change.files:
             needed = file.needs_type
-            if needed is None:
+            if needed is None or file.path not in restored:
                 continue
             if needed not in available or f"{TYPES_DIRECTORY}/{needed}{TEMPLATE_SUFFIX}" in removed:
                 raise UndoRefusedError(f"the template of a card to restore is gone: {file.path}")
@@ -286,7 +305,9 @@ class NoteStore:
         return change, stored
 
     def _save_manifest(self, folder: Path, change: Change) -> None:
-        _replace(folder / _MANIFEST, change.model_dump_json(indent=2).encode())
+        manifest = folder / _MANIFEST
+        content = change.model_dump_json(indent=2).encode()
+        _replace(manifest, content, _staged(manifest, change.id, 0))
 
 
 def _new_change(notes_root: Path, writes: Sequence[PlannedWrite]) -> Change:
@@ -326,8 +347,8 @@ def _type_of(notes_root: Path, path: str, data: bytes) -> str | None:
 
 
 def _read_entry(path: Path) -> bytes:
-    if path.is_symlink() or path.is_junction():
-        raise OSError("a history file is a link")
+    if path.is_symlink() or path.is_junction() or not path.is_file():
+        raise OSError("a history file is not a regular file")
     return path.read_bytes()
 
 
@@ -337,19 +358,23 @@ def _make_folders(folder: Path) -> list[Path]:
     return missing[::-1]
 
 
-def _replace(target: Path, content: bytes) -> None:
+def _staged(target: Path, change_id: str, number: int) -> Path:
+    """Name the staging file after the change, so that its undo can find it."""
+    return target.with_name(f"{_STAGING_PREFIX}{change_id}.{number}.staged")
+
+
+def _replace(target: Path, content: bytes, staged: Path) -> None:
     """Put the content in place in one step, so the file is never left half written."""
-    descriptor, staged = tempfile.mkstemp(prefix=_STAGING_PREFIX, dir=target.parent)
-    os.close(descriptor)
+    staged.unlink(missing_ok=True)
     try:
-        _write_synced(Path(staged), content)
+        _write_synced(staged, content, "xb")
         os.replace(staged, target)
     finally:
-        Path(staged).unlink(missing_ok=True)
+        staged.unlink(missing_ok=True)
 
 
-def _write_synced(path: Path, content: bytes) -> None:
-    with path.open("wb") as stream:
+def _write_synced(path: Path, content: bytes, mode: Literal["wb", "xb"] = "wb") -> None:
+    with path.open(mode) as stream:
         stream.write(content)
         stream.flush()
         os.fsync(stream.fileno())

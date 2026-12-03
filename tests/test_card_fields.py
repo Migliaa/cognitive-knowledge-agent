@@ -197,6 +197,23 @@ def test_links_are_read_from_the_body(notes: Path) -> None:
             "A[[subroutine]]",
             "~~~",
             "[[ spaced name ]] [[]] [[a|b]] [[a#b]] [single]",
+            r"Two backslashes \\`[[after-two]]` and one \`[[after-one]]`.",
+            "",
+            "    [[indented]]",
+            "",
+            "\t[[tabbed]]",
+            "Prose that goes on",
+            "    [[continued]]",
+            "",
+            "- item",
+            "",
+            "    [[in-list]]",
+            "",
+            "After the list.",
+            "",
+            "    [[indented-again]]",
+            "## Heading",
+            "    [[under-heading]]",
         ]
     )
     write_note(notes, "a.md", body)
@@ -207,4 +224,7 @@ def test_links_are_read_from_the_body(notes: Path) -> None:
         "never-written",
         "after-blank",
         "spaced name",
+        "after-one",
+        "continued",
+        "in-list",
     )

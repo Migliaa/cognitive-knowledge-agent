@@ -344,6 +344,7 @@ All the writing and history tests run with network connections blocked.
 - `test_writes_stay_inside_their_directories` — also with an altered history entry *(edge)*
 - `test_links_are_not_written_through` — junctions in the notes and in the history *(edge)*
 - `test_links_are_not_undone_through` — a link that appeared after the change *(edge)*
+- `test_folders_above_a_relative_root_are_not_links` — a link higher up in the configured path *(edge)*
 - `test_damaged_history_is_reported` — the entry is named and the notes stay *(edge)*
 - `test_write_errors_do_not_quote_content` — no error, printed object or log *(edge)*
 
@@ -354,6 +355,8 @@ All the writing and history tests run with network connections blocked.
 - `test_changes_are_listed` — oldest first, with files and whether undone
 - `test_undo_restores_previous_files` — BOM and Windows line endings come back; a copy is kept
 - `test_undo_of_interrupted_change` — killed before, between and after the writes *(edge)*
+- `test_undo_removes_staging_files_left_by_a_killed_run` — a run stopped without cleaning up *(edge)*
+- `test_undo_ignores_a_file_it_would_not_remove` — an image already gone does not block it *(edge)*
 - `test_refused_undo_touches_nothing` — unknown id, later edits, template or image in use *(edge)*
 - `test_undo_removes_what_only_its_own_files_use` — use by the undone card does not count *(edge)*
 - `test_undo_does_not_restore_a_card_without_its_template` — changes undone out of order *(edge)*
