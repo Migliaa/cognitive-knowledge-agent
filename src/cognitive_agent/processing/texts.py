@@ -45,4 +45,6 @@ def _build_text(body: str, files: list[SourceFile], max_section_chars: int) -> I
         files=tuple(file.path for file in files),
         body=body,
         sections=split_sections(body, max_section_chars),
+        type_hint=next((file.type_hint for file in files if file.type_hint), None),
+        images=tuple(dict.fromkeys(image for file in files for image in file.images)),
     )

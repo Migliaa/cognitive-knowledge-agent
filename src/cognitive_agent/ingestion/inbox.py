@@ -3,13 +3,17 @@ import re
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, time
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from typing import NamedTuple
 
 from pydantic import Field
 
+from cognitive_agent.ingestion.images import SIGNATURE_LENGTH, image_suffix
 from cognitive_agent.ingestion.markdown import normalize_line_endings
 from cognitive_agent.ingestion.models import FrozenModel, UtcDatetime
 
+FIGURES_DIRECTORY = "figures"
+TYPE_HINT = re.compile(r"[a-z]+(?:-[a-z]+)*")
 _SUPPORTED_SUFFIXES = frozenset({".md", ".txt"})
 _HEADER_FENCE = "---"
 _HEADER_KEYS = frozenset({"source", "date", "title"})
@@ -38,6 +42,14 @@ class SourceFile(FrozenModel):
     date: UtcDatetime
     title: str | None = Field(repr=False)
     body: str = Field(repr=False)
+    type_hint: str | None = Field(default=None, repr=False)
+    images: tuple[str, ...] = Field(default=(), repr=False)
+
+
+class _Header(NamedTuple):
+    values: dict[str, str]
+    type_hint: str | None
+    images: tuple[str, ...]
 
 
 class InboxScan(FrozenModel):
@@ -60,7 +72,7 @@ def read_inbox(root: Path) -> InboxScan:
     skipped: list[SkippedFile] = []
     for path, reason in _walk(root):
         relative = path.relative_to(root).as_posix()
-        outcome = reason or _read_file(path, relative)
+        outcome = reason or _read_file(root, path, relative)
         if isinstance(outcome, SkipReason):
             skipped.append(SkippedFile(path=relative, reason=outcome))
         else:
@@ -109,7 +121,7 @@ def _classify(entry: "os.DirEntry[str]") -> tuple[bool, SkipReason | None]:
     return False, SkipReason.UNSUPPORTED
 
 
-def _read_file(path: Path, relative: str) -> SourceFile | SkipReason:
+def _read_file(root: Path, path: Path, relative: str) -> SourceFile | SkipReason:
     try:
         data = path.read_bytes()
         modified = datetime.fromtimestamp(path.stat().st_mtime, UTC)
@@ -121,46 +133,81 @@ def _read_file(path: Path, relative: str) -> SourceFile | SkipReason:
         return SkipReason.NOT_UTF8
     try:
         header, body = _split_header(content)
-        written_date = _parse_date(header["date"]) if "date" in header else None
+        date_value = header.values.get("date")
+        written_date = None if date_value is None else _parse_date(date_value)
     except _MalformedHeaderError:
         return SkipReason.MALFORMED_HEADER
     return SourceFile(
         path=relative,
-        source=header.get("source", relative),
+        source=header.values.get("source", relative),
         date=written_date or modified,
-        title=header.get("title"),
+        title=header.values.get("title"),
         body=body,
+        type_hint=header.type_hint,
+        images=tuple(entry for entry in header.images if _is_stored_image(root, entry)),
     )
 
 
-def _split_header(content: str) -> tuple[dict[str, str], str]:
+def _is_stored_image(root: Path, entry: str) -> bool:
+    parts = PurePosixPath(entry).parts
+    if len(parts) < 2 or parts[0] != FIGURES_DIRECTORY or ".." in parts:
+        return False
+    try:
+        path = root
+        for part in parts:
+            path /= part
+            if path.is_symlink() or path.is_junction():
+                return False
+        inside = path.resolve().is_relative_to((root / FIGURES_DIRECTORY).resolve())
+        if not inside or not path.is_file():
+            return False
+        with path.open("rb") as stream:
+            return image_suffix(stream.read(SIGNATURE_LENGTH)) is not None
+    except (OSError, ValueError):
+        return False
+
+
+def _split_header(content: str) -> tuple[_Header, str]:
     lines = normalize_line_endings(content).split("\n")
     if lines[0] != _HEADER_FENCE:
-        return {}, content
+        return _Header({}, None, ()), content
     for number, line in enumerate(lines[1:], start=1):
         if line == _HEADER_FENCE:
             return _parse_header(lines[1:number]), "\n".join(lines[number + 1 :])
     raise _MalformedHeaderError
 
 
-def _parse_header(lines: list[str]) -> dict[str, str]:
-    header: dict[str, str] = {}
-    ignoring = False
+def _parse_header(lines: list[str]) -> _Header:
+    values: dict[str, str] = {}
+    type_hint: str | None = None
+    images: list[str] = []
+    ignoring = listing_images = False
     for line in lines:
         if not line.strip() or (ignoring and _continues_value(line)):
+            if listing_images and (item := _list_item(line)):
+                images.append(item)
             continue
         match = _KEY_LINE.fullmatch(line)
         if match is None:
             raise _MalformedHeaderError
         key = match["key"]
+        raw = (match["value"] or "").strip()
+        value = _unquote(raw).strip()
         ignoring = key not in _HEADER_KEYS
+        listing_images = key == "images" and not raw
+        if key == "type" and type_hint is None and TYPE_HINT.fullmatch(value):
+            type_hint = value
         if ignoring:
             continue
-        value = _unquote((match["value"] or "").strip()).strip()
-        if key in header or not value:
+        if key in values or not value:
             raise _MalformedHeaderError
-        header[key] = value
-    return header
+        values[key] = value
+    return _Header(values, type_hint, tuple(images))
+
+
+def _list_item(line: str) -> str | None:
+    marker, _, item = line.strip().partition(" ")
+    return _unquote(item.strip()) if marker == "-" else None
 
 
 def _continues_value(line: str) -> bool:

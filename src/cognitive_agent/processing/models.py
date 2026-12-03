@@ -19,6 +19,8 @@ class InboxText(FrozenModel):
     files: tuple[str, ...]
     body: str = Field(repr=False)
     sections: tuple[Section, ...]
+    type_hint: str | None = Field(default=None, repr=False)
+    images: tuple[str, ...] = Field(default=(), repr=False)
 
 
 class InboxResult(FrozenModel):
