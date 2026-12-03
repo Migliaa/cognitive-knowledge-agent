@@ -59,9 +59,10 @@ fails.
 claude mcp add --scope user cognitive-notes \
   --env COGNITIVE_AGENT_HOME=<project folder> \
   --env PYTHONPATH=<project folder>/src \
-  -- <project folder>/.venv/Scripts/python.exe -m cognitive_agent.server
+  -- <project folder>/.venv/Scripts/python.exe -P -m cognitive_agent.server
 ```
 
+`-P` keeps the folder the client starts in out of the import path, so a file there cannot run in place of a module of the server.
 `PYTHONPATH` is needed because the package is not installed in the virtual environment. The three Azure variables of M2b come from the environment that starts the client; keys are not
 written into the command or a committed file.
 
@@ -79,6 +80,7 @@ written into the command or a committed file.
 ## Risks
 
 - The SDK brings several dependencies, web server ones included, that stdio does not use.
+- Searches inside one server run one at a time, because the local index opens once.
 - Two clients searching at the same moment can clash on the local index; the second gets an error.
 - A hand-edited note is found by `read_note` at once but by search only after `sync`.
 - Note text may contain instructions aimed at the client's model; the server can only label it

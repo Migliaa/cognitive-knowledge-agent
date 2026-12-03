@@ -7,9 +7,7 @@ import pytest
 from cognitive_agent.processing.models import Category
 from cognitive_agent.processing.texts import prepare_inbox
 from notes_support import make_directory_link, snapshot
-from server_support import Connect, connect, error_of, home, text_of
-
-__all__ = ["connect", "home"]
+from server_support import Connect, error_of, text_of
 
 VALID: dict[str, Any] = {
     "text": "The retry doubles the wait.",

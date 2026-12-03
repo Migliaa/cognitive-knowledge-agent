@@ -14,9 +14,7 @@ from qdrant_client import QdrantClient
 from cognitive_agent.processing.embedding import AzureEmbedder
 from cognitive_agent.server.app import build_server
 from notes_support import FakeEmbedder, write_note
-from server_support import Connect, ServerClient, connect, error_of, home, text_of
-
-__all__ = ["connect", "home"]
+from server_support import Connect, ServerClient, error_of, text_of
 
 SOURCE_ROOT = Path(__file__).parents[1] / "src"
 SECRET = "s3cr3t-marker"

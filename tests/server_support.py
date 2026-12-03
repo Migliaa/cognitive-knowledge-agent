@@ -1,9 +1,8 @@
 import asyncio
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-import pytest
 from mcp import Client
 from mcp.server.mcpserver import MCPServer
 from mcp_types import CallToolResult, TextContent, Tool
@@ -27,6 +26,16 @@ class ServerClient:
 
         return self._runner.run(exchange())
 
+    def call_together(
+        self, tool: str, arguments: Mapping[str, Any], times: int
+    ) -> list[CallToolResult]:
+        async def exchange() -> list[CallToolResult]:
+            async with Client(self._server) as client:
+                calls = (client.call_tool(tool, dict(arguments)) for _ in range(times))
+                return await asyncio.gather(*calls)
+
+        return self._runner.run(exchange())
+
     def tools(self) -> list[Tool]:
         async def exchange() -> list[Tool]:
             async with Client(self._server) as client:
@@ -42,23 +51,6 @@ class Connect:
     def __call__(self, home: Path, embedder: Embedder | None = None) -> ServerClient:
         chosen = embedder or FakeEmbedder()
         return ServerClient(self.runner, build_server(home, lambda: chosen))
-
-
-@pytest.fixture
-def connect(request: pytest.FixtureRequest) -> Iterator[Connect]:
-    with asyncio.Runner() as runner:
-        # On Windows the event loop connects a socket pair to itself while it is created.
-        runner.get_loop()
-        request.getfixturevalue("refuse_network")
-        yield Connect(runner)
-
-
-@pytest.fixture
-def home(tmp_path: Path) -> Path:
-    folder = tmp_path / "home"
-    (folder / "notes").mkdir(parents=True)
-    (folder / "inbox").mkdir()
-    return folder
 
 
 def text_of(result: CallToolResult) -> str:

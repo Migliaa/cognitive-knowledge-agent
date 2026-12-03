@@ -2,6 +2,7 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
+from threading import Lock
 from typing import Annotated, Any
 
 from mcp.server.mcpserver import Context, Image, MCPServer
@@ -57,6 +58,7 @@ class _NotesServer(MCPServer):
 def build_server(home: Path, make_embedder: Callable[[], Embedder]) -> MCPServer:
     server = _NotesServer(_NAME, instructions=_DATA_WARNING, log_level="WARNING")
     embedder = cache(make_embedder)
+    one_search_at_a_time = Lock()
 
     @server.tool(description=_SEARCH)
     def search_notes(
@@ -65,7 +67,7 @@ def build_server(home: Path, make_embedder: Callable[[], Embedder]) -> MCPServer
         category: Category | None = None,
         type: str | None = None,
     ) -> list[SearchHit]:
-        with _readable_errors():
+        with one_search_at_a_time, _readable_errors():
             return reading.search(home, embedder, query, limit, category, type)
 
     @server.tool(description=_READ)

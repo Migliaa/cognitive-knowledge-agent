@@ -6,9 +6,7 @@ from mcp_types import ImageContent
 
 from cognitive_agent.processing.index import NotesIndex
 from notes_support import FakeEmbedder, make_directory_link, snapshot, write_note
-from server_support import Connect, connect, data_of, error_of, home
-
-__all__ = ["connect", "home"]
+from server_support import Connect, data_of, error_of
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"first"
 JPEG = b"\xff\xd8\xff" + b"second"
@@ -93,6 +91,16 @@ def test_search_leaves_the_index_unchanged(connect: Connect, home: Path) -> None
     assert embedder.embedded_texts == ["text"]
     assert snapshot(home / "notes") == notes
     assert snapshot(home / "qdrant_data") == index
+
+
+def test_searches_made_together_all_answer(connect: Connect, home: Path) -> None:
+    write_note(home / "notes", "first.md", "Indexed text.")
+    embedder = FakeEmbedder()
+    indexed(home, embedder)
+
+    results = connect(home, embedder).call_together("search_notes", {"query": "text"}, 12)
+
+    assert [data_of(result)[0]["path"] for result in results] == ["first.md"] * 12
 
 
 def test_read_card_with_linked_cards(connect: Connect, home: Path) -> None:

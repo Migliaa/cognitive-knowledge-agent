@@ -370,6 +370,7 @@ The server tests run with network connections blocked, except those that start i
 - `test_search_returns_hits_and_filters` — by closeness, by category and by type; only the question is embedded
 - `test_search_limit_is_bounded` — from 1 to 20, 5 by default; a blank question spends no call *(edge)*
 - `test_search_leaves_the_index_unchanged` — no index gives nothing; edited notes wait for `sync` *(edge)*
+- `test_searches_made_together_all_answer` — twelve searches sent at once to one server *(edge)*
 - `test_read_card_with_linked_cards` — fields, body, linked cards one level deep and image names
 - `test_unresolved_links_are_reported` — missing, repeated or unreadable targets *(edge)*
 - `test_unknown_or_repeated_card_name_is_refused` — the name must match one readable card exactly *(edge)*
@@ -427,7 +428,7 @@ Waiting: `test_sleep_is_reported_outside_the_retry_pause`, `test_sleep_is_report
 
 Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is_tracked`,
 `test_subpackage_is_importable`, `test_map_names_every_test`,
-`test_map_check_reads_first_capture_group`.
+`test_map_check_reads_first_capture_group`, `test_no_test_module_declares_all`.
 
 ## Not covered
 
