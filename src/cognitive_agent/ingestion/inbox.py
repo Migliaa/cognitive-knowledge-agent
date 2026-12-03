@@ -149,6 +149,8 @@ def _read_file(root: Path, path: Path, relative: str) -> SourceFile | SkipReason
 
 
 def _is_stored_image(root: Path, entry: str) -> bool:
+    if "\\" in entry or ":" in entry:
+        return False
     parts = PurePosixPath(entry).parts
     if len(parts) < 2 or parts[0] != FIGURES_DIRECTORY or ".." in parts:
         return False

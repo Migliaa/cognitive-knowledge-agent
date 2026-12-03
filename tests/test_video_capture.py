@@ -250,7 +250,9 @@ def test_same_text_joins_images(tmp_path: Path, inbox: Path) -> None:
     assert text.images == ("figures/two.png", "figures/one.png", "figures/three.png")
 
 
-def test_invalid_image_entries_are_ignored(tmp_path: Path, inbox: Path) -> None:
+def test_invalid_image_entries_are_ignored(
+    tmp_path: Path, inbox: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (inbox / "figures").mkdir(parents=True)
     (inbox / "figures" / "good.png").write_bytes(PNG)
     (inbox / "figures" / "words.png").write_bytes(b"just words")
@@ -264,14 +266,25 @@ def test_invalid_image_entries_are_ignored(tmp_path: Path, inbox: Path) -> None:
         "figures/words.png",
         "figures",
         "figures/nul\0.png",
+        r"figures/\\host.invalid\share\a.png",
+        "figures/C:/a.png",
         '"figures/good.png"',
     ]
     write(inbox, "a.md", "images:\n" + "\n".join(f"  - {entry}" for entry in entries))
     write(inbox, "b.md", "images: figures/good.png", body="Other tool.")
+    asked: list[str] = []
+    is_symlink = Path.is_symlink
+
+    def spy(path: Path) -> bool:
+        asked.append(str(path))
+        return is_symlink(path)
+
+    monkeypatch.setattr(Path, "is_symlink", spy)
 
     texts = prepare_inbox(inbox).texts
 
     assert [text.images for text in texts] == [("figures/good.png",), ()]
+    assert asked and not [path for path in asked if "host.invalid" in path or "C:/a" in path]
 
 
 @pytest.mark.parametrize(
@@ -319,6 +332,16 @@ def test_missing_transcript_still_saves(
     assert VIDEO in result.missing_reason
     assert text.body == f"## Note\nMine\n\n## Transcript\nNo transcript: {result.missing_reason}."
     assert text.images == (stored(PNG, ".png"),)
+
+
+def test_minutes_without_transcript_stay_apart(inbox: Path) -> None:
+    source = FakeSource(NoTranscript(reason="none"))
+    for minute in ("10:00", "20:00"):
+        capture(LINK, inbox=inbox, source=source, at=minute)
+
+    texts = prepare_inbox(inbox).texts
+
+    assert sorted(text.source for text in texts) == [f"{LINK}&t=1200s", f"{LINK}&t=600s"]
 
 
 def test_missing_video_is_refused(tmp_path: Path, inbox: Path) -> None:

@@ -296,6 +296,7 @@ The capture tests run with network connections blocked and YouTube replaced by f
 ### P26 — A capture without a transcript is still saved and says why
 
 - `test_missing_transcript_still_saves` — no subtitles, refused or failed request *(edge)*
+- `test_minutes_without_transcript_stay_apart` — two moments of one video stay two texts *(edge)*
 
 ### P27 — The same text captured with different images is one text holding all of them
 

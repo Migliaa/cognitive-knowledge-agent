@@ -250,7 +250,10 @@ def _body(note: str | None, transcript: Transcript | NoTranscript, minute: int |
     if text.strip():
         sections.append(f"## Note\n{text}")
     if isinstance(transcript, NoTranscript):
-        sections.append(f"## Transcript\nNo transcript: {transcript.reason}.")
+        lines = ["## Transcript", f"No transcript: {transcript.reason}."]
+        if minute is not None:
+            lines.append(_minute_marker(minute))
+        sections.append("\n".join(lines))
     else:
         kind = "generated" if transcript.generated else "hand-written"
         heading = f"## Transcript ({transcript.language}, {kind})"

@@ -22,7 +22,8 @@
   order that sets it.
 - **R4** The body holds, in order and only when present, the note and the transcript
   with each line prefixed by its start as `[mm:ss]` or `[h:mm:ss]`. When a minute was given, a line
-  `**Captured minute: <minute>**` stands before the first line that starts after it.
+  `**Captured minute: <minute>**` stands before the first line that starts after it, or after
+  the reason line when there is no transcript.
 - **R5** Each image is stored in `inbox/figures/` as `<sha256 of its bytes>.png` or `.jpg`, written
   once, and listed under the `images` header key. Images do not change the text id: texts read by
   `prepare_inbox` carry `images`, the entries of all their identical files in path order without
