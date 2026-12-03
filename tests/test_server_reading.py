@@ -206,12 +206,13 @@ def test_other_paths_are_not_served(connect: Connect, home: Path, tmp_path: Path
         str(secret / "hidden.png"),
         "C:hidden.png",
         ".hidden.png",
+        "text.png:stream",
         "..",
     ):
         assert "not a path" in refusal(path)
     assert "link" in refusal("link.png")
     for missing in ("absent.png", "sub", "", "x" * 400, "a\x00.png"):
-        assert refusal(missing)
+        assert "no image has this name" in refusal(missing)
     assert "not a PNG or JPEG" in refusal("text.png")
     assert "10 MB" in refusal("large.png")
 

@@ -38,6 +38,14 @@ def test_saved_text_is_read_back(connect: Connect, home: Path) -> None:
     assert saved.body == body
 
 
+def test_longest_text_is_saved(connect: Connect, home: Path) -> None:
+    result = connect(home).call("save_text", VALID | {"text": "x" * 200_000})
+
+    assert not result.is_error
+    (saved,) = prepare_inbox(home / "inbox").texts
+    assert len(saved.body) == 200_000
+
+
 def test_saving_never_overwrites(connect: Connect, home: Path) -> None:
     client = connect(home)
     first = client.call("save_text", VALID)

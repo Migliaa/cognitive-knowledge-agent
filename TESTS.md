@@ -380,6 +380,7 @@ The server tests run with network connections blocked, except those that start i
 ### P32 — The server's only write is a new file in `inbox/` that the inbox reader accepts; an invalid or failed save leaves no file, and nothing is overwritten
 
 - `test_saved_text_is_read_back` — title, source, category and date; a look-alike header stays body *(edge)*
+- `test_longest_text_is_saved` — exactly 200,000 characters *(edge)*
 - `test_saving_never_overwrites` — the same text twice gives two files
 - `test_invalid_save_writes_nothing` — blank or multi-line values, unknown category, blank, too long or broken text *(edge)*
 - `test_save_refuses_links` — a junction as `inbox/` *(edge)*
@@ -538,3 +539,15 @@ Survivors, both caught after the change:
   image alone to `test_refused_undo_touches_nothing`.
 - `cards.py`, a different file under the name of an image accepted → added
   `test_other_bytes_under_an_image_name_are_refused`.
+
+2026-12-04 · files: `ingestion/saving.py`, `server/reading.py` and the containment of errors and logs
+in `server/`, code as in 76d2b71 · 21 hand-made mutations, 20 applied at first, 15 caught on the
+first run; the one that did not apply was run again and caught.
+
+Survivors:
+
+- `saving.py`, no check of a missing `inbox/`, and the length limit moved by one → the first test
+  now asks for the exact message, and `test_longest_text_is_saved` was added.
+- `reading.py`, any existing entry taken for an image → the test now asks for the exact message.
+- `saving.py`, no check of the category, and `reading.py`, `ValueError` not caught: neither could be
+  reached, so both were removed.

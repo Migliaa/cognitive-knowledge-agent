@@ -106,7 +106,7 @@ def read_image(home: Path, name: str) -> tuple[bytes, str]:
             raise ReadError("no image has this name")
         with path.open("rb") as stream:
             data = stream.read(MAX_IMAGE_BYTES + 1)
-    except (OSError, ValueError):
+    except OSError:
         raise ReadError("the image cannot be read") from None
     if len(data) > MAX_IMAGE_BYTES:
         raise ReadError("the image is larger than 10 MB")

@@ -14,7 +14,7 @@ class SaveError(Exception):
     pass
 
 
-def save_text(inbox: Path, text: str, title: str, source: str, category: str) -> str:
+def save_text(inbox: Path, text: str, title: str, source: str, category: Category) -> str:
     """Write the text as one new file of the inbox and give its name."""
     moment = datetime.now(UTC)
     content = _file_content(text, title.strip(), source.strip(), category, moment)
@@ -28,12 +28,12 @@ def save_text(inbox: Path, text: str, title: str, source: str, category: str) ->
         raise SaveError("the text could not be written to inbox/") from None
 
 
-def _file_content(text: str, title: str, source: str, category: str, moment: datetime) -> bytes:
+def _file_content(
+    text: str, title: str, source: str, category: Category, moment: datetime
+) -> bytes:
     for name, value in (("title", title), ("source", source)):
         if not is_one_line(value):
             raise SaveError(f"the {name} must be one non-blank line")
-    if category not in Category:
-        raise SaveError(f"the category must be one of: {', '.join(Category)}")
     if len(text) > MAX_TEXT_CHARS:
         raise SaveError(f"the text must not be longer than {MAX_TEXT_CHARS} characters")
     if not clean_text(text):

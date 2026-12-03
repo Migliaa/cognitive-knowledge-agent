@@ -155,7 +155,7 @@ def test_missing_settings_are_named(connect: Connect, home: Path, tmp_path: Path
     save = {"text": "t", "title": "t", "source": "s"}
     assert "notes/" in error_of(bare.call("read_note", {"name": "a"}))
     assert "notes/" in error_of(bare.call("get_image", {"name": "a.png"}))
-    assert "inbox/" in error_of(bare.call("save_text", save))
+    assert "inbox/ folder is missing" in error_of(bare.call("save_text", save))
 
     server = build_server(home, lambda: AzureEmbedder.from_environment({}))
     unset = ServerClient(connect.runner, server)
