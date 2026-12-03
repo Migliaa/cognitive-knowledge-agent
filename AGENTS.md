@@ -12,7 +12,7 @@ check fails, fix the cause; never route around it.
 
 ## Layout
 
-- `src/cognitive_agent/{ingestion,processing,agent}/` application code
+- `src/cognitive_agent/{ingestion,processing,server,agent}/` application code
 - `tests/` pytest suite
 - `TESTS.md` map from properties to tests, kept in step by `scripts/check_tests_map.py`, which the
   test suite runs

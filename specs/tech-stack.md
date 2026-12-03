@@ -31,6 +31,11 @@ source, so processing and the agent do not change.
 - `inbox/`, `notes/`, `qdrant_data/` and `local/` sit at the repository root and are ignored by Git;
   `tests/test_private_data_ignored.py` enforces it.
 
+## Reading channel
+
+- MCP server over stdio on the official `mcp` SDK, in `server/`; it needs `COGNITIVE_AGENT_HOME`,
+  the folder holding `notes/`, `inbox/` and `qdrant_data/`
+
 ## AI
 
 - Curator agent: Azure AI Foundry SDK, with tool calling over the RAG

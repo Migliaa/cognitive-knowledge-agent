@@ -362,6 +362,38 @@ All the writing and history tests run with network connections blocked.
 - `test_undo_does_not_restore_a_card_without_its_template` — changes undone out of order *(edge)*
 - `test_undo_restores_a_type_that_never_had_a_template` — a hand-written note comes back as it was *(edge)*
 
+### P31 — An MCP client can search and read cards and show their figures, changes neither the notes nor the index, and reaches nothing else on disk
+
+The server tests run with network connections blocked, except those that start it as a process.
+
+- `test_client_lists_four_tools` — four tools, with the categories explained and note text called data
+- `test_search_returns_hits_and_filters` — by closeness, by category and by type; only the question is embedded
+- `test_search_limit_is_bounded` — from 1 to 20, 5 by default; a blank question spends no call *(edge)*
+- `test_search_leaves_the_index_unchanged` — no index gives nothing; edited notes wait for `sync` *(edge)*
+- `test_searches_made_together_all_answer` — twelve searches sent at once to one server *(edge)*
+- `test_read_card_with_linked_cards` — fields, body, linked cards one level deep and image names
+- `test_unresolved_links_are_reported` — missing, repeated or unreadable targets *(edge)*
+- `test_unknown_or_repeated_card_name_is_refused` — the name must match one readable card exactly *(edge)*
+- `test_image_is_returned` — PNG and JPEG as image content
+- `test_other_paths_are_not_served` — paths, links, other content and more than 10 MB *(edge)*
+- `test_linked_figures_folder_is_not_served` — a junction as `figures/` *(edge)*
+
+### P32 — The server's only write is a new file in `inbox/` that the inbox reader accepts; an invalid or failed save leaves no file, and nothing is overwritten
+
+- `test_saved_text_is_read_back` — title, source, category and date; a look-alike header stays body *(edge)*
+- `test_longest_text_is_saved` — exactly 200,000 characters *(edge)*
+- `test_saving_never_overwrites` — the same text twice gives two files
+- `test_invalid_save_writes_nothing` — blank or multi-line values, unknown category, blank, too long or broken text *(edge)*
+- `test_save_refuses_links` — a junction as `inbox/` *(edge)*
+- `test_interrupted_save_leaves_no_file` — the disk fills during the write *(edge)*
+
+### P33 — Standard output carries only protocol messages, a failure gives a readable message while the other tools keep working, and no error or log shows note text, queries, saved text, images or keys
+
+- `test_only_protocol_reaches_standard_output` — the server as a process, bad input included *(edge)*
+- `test_errors_and_logs_show_no_content` — rejected arguments, expected failures and crashes *(edge)*
+- `test_missing_settings_are_named` — project folder, `notes/`, `inbox/` and Azure variables *(edge)*
+- `test_busy_index_is_reported` — the index held by another process *(edge)*
+
 ## Other checks
 
 Hook registration: `test_hooks_run_in_a_worktree_without_its_own_venv`,
@@ -396,7 +428,7 @@ Waiting: `test_sleep_is_reported_outside_the_retry_pause`, `test_sleep_is_report
 
 Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is_tracked`,
 `test_subpackage_is_importable`, `test_map_names_every_test`,
-`test_map_check_reads_first_capture_group`.
+`test_map_check_reads_first_capture_group`, `test_no_test_module_declares_all`.
 
 ## Not covered
 
@@ -423,6 +455,9 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
   second without earlier branch switches.
   The worktree check trusts the branch creation record, so a later rebase onto another branch is
   not reported.
+
+- The MCP server is tested with the SDK's client; a real client such as Claude Code is checked by
+  hand by the author.
 
 ## Mutation check
 
@@ -505,3 +540,15 @@ Survivors, both caught after the change:
   image alone to `test_refused_undo_touches_nothing`.
 - `cards.py`, a different file under the name of an image accepted → added
   `test_other_bytes_under_an_image_name_are_refused`.
+
+2026-12-04 · files: `ingestion/saving.py`, `server/reading.py` and the containment of errors and logs
+in `server/`, code as in 76d2b71 · 21 hand-made mutations, 20 applied at first, 15 caught on the
+first run; the one that did not apply was run again and caught.
+
+Survivors:
+
+- `saving.py`, no check of a missing `inbox/`, and the length limit moved by one → the first test
+  now asks for the exact message, and `test_longest_text_is_saved` was added.
+- `reading.py`, any existing entry taken for an image → the test now asks for the exact message.
+- `saving.py`, no check of the category, and `reading.py`, `ValueError` not caught: neither could be
+  reached, so both were removed.
