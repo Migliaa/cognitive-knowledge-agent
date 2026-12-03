@@ -339,6 +339,7 @@ All the writing and history tests run with network connections blocked.
 - `test_note_type_takes_any_body` — a type without sections
 - `test_written_template_gives_a_type` — the new type is available
 - `test_image_is_stored_by_hash` — a repeated image changes nothing, up to 10 MB *(edge)*
+- `test_other_bytes_under_an_image_name_are_refused` — an altered image is not overwritten *(edge)*
 - `test_invalid_templates_and_images_are_refused` — taken names, other formats, too large *(edge)*
 
 ### P31 — A change is written whole or not at all, and every change is listed
@@ -497,3 +498,13 @@ Survivor, caught after the change:
 
 2026-12-02 · file: `processing/record.py`, again after the pull request review, code not yet
 committed, on top of 0a66abe · 19 hand-made mutations, all caught.
+
+2026-12-03 · files: `changes.py`, `cards.py` in `processing/`, code as in ba0b2b1 · 18 hand-made
+mutations, 16 caught on the first run.
+
+Survivors, both caught after the change:
+
+- `changes.py`, use of an image checked only when a template is removed too → added the case of an
+  image alone to `test_refused_undo_touches_nothing`.
+- `cards.py`, a different file under the name of an image accepted → added
+  `test_other_bytes_under_an_image_name_are_refused`.

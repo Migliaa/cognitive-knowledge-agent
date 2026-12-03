@@ -187,7 +187,16 @@ def test_undo_of_interrupted_change(
 
 @pytest.mark.parametrize(
     "reason",
-    ["unknown", "malformed", "hand_edit", "hand_removal", "later_change", "template", "image"],
+    [
+        "unknown",
+        "malformed",
+        "hand_edit",
+        "hand_removal",
+        "later_change",
+        "template",
+        "image",
+        "image_alone",
+    ],
 )
 def test_refused_undo_touches_nothing(notes: Path, store: NoteStore, reason: str) -> None:
     write_note(notes, "old.md", ORIGINAL)
@@ -207,8 +216,12 @@ def test_refused_undo_touches_nothing(notes: Path, store: NoteStore, reason: str
         store.apply([UpdateCard(card=card("old", "Later."))])
     elif reason == "template":
         store.apply([CreateCard(card=card("user", "## Claim\nx", "talk"))])
-    else:
+    elif reason == "image":
         write_note(notes, "user.md", f"![diagram](figures/{image.name})")
+    else:
+        other = AddImage(data=PNG + b"2")
+        identifier = store.apply([other]).id
+        write_note(notes, "user.md", f"![diagram](figures/{other.name})")
     before = snapshot(notes)
     listed = store.changes()
 

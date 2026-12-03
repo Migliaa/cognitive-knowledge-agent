@@ -248,6 +248,13 @@ def test_image_is_stored_by_hash(notes: Path, store: NoteStore) -> None:
     store.apply([AddImage(data=PNG[:8].ljust(LIMIT, b"x"))])
 
 
+def test_other_bytes_under_an_image_name_are_refused(notes: Path, store: NoteStore) -> None:
+    image = AddImage(data=PNG)
+    write_note(notes, f"figures/{image.name}", JPEG)
+
+    refused(store, notes, [image])
+
+
 @pytest.mark.parametrize(
     "operation",
     [
