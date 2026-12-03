@@ -31,11 +31,13 @@ class Note(FrozenModel):
     source: str = Field(repr=False)
     date: UtcDatetime
     sections: tuple[Section, ...]
+    body: str = Field(repr=False)
     category: Category = Category.REFERENCE
     type: str | None = Field(default=None, repr=False)
     takeaway: str | None = Field(default=None, repr=False)
     valid_for: str | None = Field(default=None, repr=False)
     links: tuple[str, ...] = Field(default=(), repr=False)
+    images: tuple[str, ...] = Field(default=(), repr=False)
 
 
 class NotesResult(FrozenModel):
@@ -89,11 +91,13 @@ def build_note(
         source=file.source,
         date=file.date,
         sections=split_sections(body, max_section_chars),
+        body=body,
         category=Category(fields.get("category", Category.REFERENCE)),
         type=fields.get("type"),
         takeaway=fields.get("takeaway"),
         valid_for=fields.get("valid_for"),
         links=note_links(body),
+        images=file.images,
     )
 
 

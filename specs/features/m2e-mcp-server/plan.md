@@ -46,21 +46,24 @@ Observed on 2.3.0:
   traceback and message;
 - `MCPServer` configures logging on standard error by itself.
 
-`app.py` therefore answers rejected arguments with their names only, and turns known errors into
-`ToolError` with messages written here; `__main__.py` drops the SDK's traceback records. Tests pin
-all three, so an SDK upgrade that changes them fails.
+`app.py` therefore answers rejected arguments with their names only, turns known errors into
+`ToolError` with messages written here, and keeps the SDK's logging at warnings; `__main__.py`
+drops the records that carry a traceback. Tests pin these, so an SDK upgrade that changes them
+fails.
+
+`Note` gains `body` and `images`, so reading a card needs no second parse of its file.
 
 ## Connecting Claude Code
 
 ```
 claude mcp add --scope user cognitive-notes \
   --env COGNITIVE_AGENT_HOME=<project folder> \
+  --env PYTHONPATH=<project folder>/src \
   -- <project folder>/.venv/Scripts/python.exe -m cognitive_agent.server
 ```
 
-The three Azure variables of M2b come from the environment that starts the client; keys are not
-written into the command or a committed file. Implementation checks this command and corrects it
-here.
+`PYTHONPATH` is needed because the package is not installed in the virtual environment. The three Azure variables of M2b come from the environment that starts the client; keys are not
+written into the command or a committed file.
 
 ## Steps
 
