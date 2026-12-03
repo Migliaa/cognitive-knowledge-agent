@@ -27,6 +27,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 - Nine built-in card types with section templates, and local templates in `notes/.types/`.
 - Creation and update of cards, creation of templates and adding of images in `notes/figures/`, written all or nothing and undoable from a history kept in `local/changes/`.
 - Search results with the card fields and links, and filters by category and type, also as `search --category` and `--type`; the `takeaway` is part of the embedded text.
+- Local MCP server for any MCP client, with `search_notes`, `read_note` and `get_image`, which change neither the notes nor the index and serve nothing outside them.
+- `save_text` tool that saves a text into `inbox/` as one new file, without overwriting anything.
+- Server errors and logs show no note text, query, saved text, image or key, and a missing folder or setting is named.
 
 ### Changed
 
