@@ -3,7 +3,8 @@
 - Status: accepted
 - Date: 2026-12-02
 - Issues: #13 (settled here), #20 (M2d), #21 (M2e), #22 (M3)
-- Amended by: 0003, which replaces the list of types and adds templates, links and images
+- Amended by: 0003, which replaces the list of types and adds templates, links and images; 0004,
+  which replaces approval of ambiguous cases
 
 ## Context
 

@@ -12,7 +12,8 @@ A Personal Knowledge Curator (automated personal RAG) that:
 1. tracks and aggregates real work and study sessions from ActivityWatch, locally;
 2. compares each new note or raw text with the knowledge already stored, then creates a note,
    updates an existing one, or discards the input as noise;
-3. stops and asks for human confirmation when the case is ambiguous or contradicts stored knowledge;
+3. settles doubts on its own by comparing other sources, discards inputs of little value, and asks
+   the author only as a last resort, without interrupting;
 4. gives the stored knowledge to design advisors, through a local MCP server, so that they can
    propose a new design from the author's sources and decisions.
 
@@ -30,7 +31,9 @@ A Personal Knowledge Curator (automated personal RAG) that:
   `agent/`. Embedding calls sit behind an interface that tests can replace.
 - **Measured behavior.** Deterministic code has automated tests; curator decisions have evaluations
   with recorded results, including failed cases.
-- **Human authority.** The curator never resolves an ambiguous or contradictory case on its own.
+- **Quiet autonomy.** Agents settle doubts themselves and write little. The author is asked only
+  when a doubt touches the author's own decisions or mastered knowledge and no source settles it;
+  every change stays reversible (`docs/adr/0004-quiet-agents.md`).
 
 ## Data boundaries
 

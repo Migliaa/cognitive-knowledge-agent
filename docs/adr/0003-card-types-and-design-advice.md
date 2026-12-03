@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-02
 - Extends: 0001 (note cards and reading channel)
+- Amended by: 0004, for uncertain diagram links
 - Issues: #31 (M2c), #20 (M2d), #21 (M2e), #22 (M3b), #32 (M5)
 
 ## Context

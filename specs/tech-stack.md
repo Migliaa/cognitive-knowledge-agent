@@ -36,7 +36,8 @@ Exact packages and models are chosen in the feature spec that first needs them.
 
 ## Human in the loop
 
-Interactive approval in the CLI. Telegram is a Phase 2 candidate.
+No interactive approval: questions wait in a local list the author reads at will
+(`docs/adr/0004-quiet-agents.md`). Telegram is a Phase 2 candidate.
 
 ## Excluded from the MVP
 
@@ -46,4 +47,4 @@ Interactive approval in the CLI. Telegram is a Phase 2 candidate.
 | Docker | Local Qdrant and a virtual environment are enough to run the MVP. Packaging is Phase 2. |
 | Kubernetes | A single-user local application has nothing to orchestrate. |
 | Databricks | The data volume of one person's notes does not need a data platform. |
-| n8n | Approval happens in the CLI, so no external workflow engine is needed. |
+| n8n | Questions wait in a local list, so no external workflow engine is needed. |
