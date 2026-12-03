@@ -314,22 +314,19 @@ The capture tests run with network connections blocked and YouTube replaced by f
 - `test_same_text_joins_images` — the lists of identical files in path order, without repeats
 - `test_invalid_image_entries_are_ignored` — only existing images under `figures/` are listed *(edge)*
 
-### P28 — Card fields and links are read from a note as written, and a bad field skips the note; in the inbox a bad `category` only counts as absent
+### P28 — A note's card fields, type and links are read as written; a note that breaks the format is skipped and reported, while in the inbox a bad category is only ignored
 
 - `test_note_fields_are_read` — the four values, with or without quotes
 - `test_absent_note_fields_have_defaults` — `reference` and nothing else
 - `test_invalid_note_fields_skip_the_note` — unknown, empty, repeated or spread over lines *(edge)*
 - `test_links_are_read_from_the_body` — nothing from code, missing targets kept *(edge)*
 - `test_inbox_category_is_read_leniently` — bad values are ignored, the first good file wins *(edge)*
-
-### P29 — A note may only use a built-in type or one with a valid local template, and a bad template is reported
-
 - `test_builtin_types_have_their_sections` — the nine types and their sections
 - `test_local_template_adds_a_type` — also with a BOM and Windows line endings
 - `test_invalid_local_template_is_reported` — built-in name, bad name or bad content *(edge)*
 - `test_templates_and_figures_are_not_notes` — neither indexed nor reported *(edge)*
 
-### P30 — A written card, template or image is read back as given, and one that breaks the rules is refused
+### P29 — The code writes only valid cards, templates and images, only inside the notes and the history; a refused write changes nothing and shows no content
 
 All the writing and history tests run with network connections blocked.
 
@@ -344,29 +341,23 @@ All the writing and history tests run with network connections blocked.
 - `test_image_is_stored_by_hash` — a repeated image changes nothing, up to 10 MB *(edge)*
 - `test_other_bytes_under_an_image_name_are_refused` — an altered image is not overwritten *(edge)*
 - `test_invalid_templates_and_images_are_refused` — taken names, other formats, too large *(edge)*
+- `test_writes_stay_inside_their_directories` — also with an altered history entry *(edge)*
+- `test_links_are_not_written_through` — junctions in the notes and in the history *(edge)*
+- `test_links_are_not_undone_through` — a link that appeared after the change *(edge)*
+- `test_damaged_history_is_reported` — the entry is named and the notes stay *(edge)*
+- `test_write_errors_do_not_quote_content` — no error, printed object or log *(edge)*
 
-### P31 — A change is written whole or not at all, and every change is listed
+### P30 — A change happens whole or not at all, and undoing it restores the previous files without overwriting a later edit or removing something still in use
 
 - `test_change_is_all_or_nothing` — a bad operation, a double write or a failed write *(edge)*
 - `test_operations_of_a_change_see_each_other` — a card of a type created with it
 - `test_changes_are_listed` — oldest first, with files and whether undone
-
-### P32 — Undoing a change restores the previous bytes, also after an interruption, and never overwrites a later edit or removes something still in use
-
 - `test_undo_restores_previous_files` — BOM and Windows line endings come back; a copy is kept
 - `test_undo_of_interrupted_change` — killed before, between and after the writes *(edge)*
 - `test_refused_undo_touches_nothing` — unknown id, later edits, template or image in use *(edge)*
 - `test_undo_removes_what_only_its_own_files_use` — use by the undone card does not count *(edge)*
 - `test_undo_does_not_restore_a_card_without_its_template` — changes undone out of order *(edge)*
 - `test_undo_restores_a_type_that_never_had_a_template` — a hand-written note comes back as it was *(edge)*
-
-### P33 — Writing stays inside `notes/` and the history, uses no network, and no error shows note content
-
-- `test_writes_stay_inside_their_directories` — also with an altered history entry *(edge)*
-- `test_links_are_not_written_through` — junctions in the notes and in the history *(edge)*
-- `test_links_are_not_undone_through` — a link that appeared after the change *(edge)*
-- `test_damaged_history_is_reported` — the entry is named and the notes stay *(edge)*
-- `test_write_errors_do_not_quote_content` — no error, printed object or log *(edge)*
 
 ## Other checks
 
