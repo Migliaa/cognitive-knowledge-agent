@@ -353,6 +353,8 @@ All the writing and history tests run with network connections blocked.
 - `test_undo_of_interrupted_change` — killed before, between and after the writes *(edge)*
 - `test_refused_undo_touches_nothing` — unknown id, later edits, template or image in use *(edge)*
 - `test_undo_removes_what_only_its_own_files_use` — use by the undone card does not count *(edge)*
+- `test_undo_does_not_restore_a_card_without_its_template` — changes undone out of order *(edge)*
+- `test_undo_restores_a_type_that_never_had_a_template` — a hand-written note comes back as it was *(edge)*
 
 ### P33 — Writing stays inside `notes/` and the history, uses no network, and no error shows note content
 

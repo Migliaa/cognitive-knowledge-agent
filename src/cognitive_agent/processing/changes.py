@@ -9,7 +9,7 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Annotated, NamedTuple
 
-from pydantic import AfterValidator, ConfigDict
+from pydantic import AfterValidator, ConfigDict, Field
 
 from cognitive_agent.ingestion.inbox import (
     FIGURES_DIRECTORY,
@@ -28,7 +28,11 @@ from cognitive_agent.processing.cards import (
     plan_writes,
     read_current,
 )
-from cognitive_agent.processing.templates import TEMPLATE_SUFFIX, TYPES_DIRECTORY
+from cognitive_agent.processing.templates import (
+    TEMPLATE_SUFFIX,
+    TYPES_DIRECTORY,
+    read_card_types,
+)
 
 _MANIFEST = "manifest.json"
 _BEFORE = "before"
@@ -72,6 +76,7 @@ class ChangedFile(FrozenModel):
 
     path: Annotated[str, AfterValidator(_inside_notes)]
     action: FileAction
+    needs_type: str | None = Field(default=None, repr=False)
 
 
 class Change(FrozenModel):
@@ -100,9 +105,9 @@ class NoteStore:
         self._refuse_linked_history()
         try:
             writes = plan_writes(self._notes_root, operations)
+            change = _new_change(self._notes_root, writes)
         except OSError:
             raise ChangeError(f"cannot read the notes: {self._notes_root}") from None
-        change = _new_change(writes)
         self._record(change, writes)
         self._write(change, writes)
         return change
@@ -132,6 +137,7 @@ class NoteStore:
         try:
             pending = self._files_to_restore(stored)
             self._refuse_removing_what_is_used(stored)
+            self._refuse_restoring_without_template(change, stored)
         except OSError:
             raise ChangeError(f"cannot read the notes: {self._notes_root}") from None
         try:
@@ -225,6 +231,16 @@ class NoteStore:
             ):
                 raise UndoRefusedError(f"a note uses a file the undo would remove: {path}")
 
+    def _refuse_restoring_without_template(self, change: Change, stored: Sequence[_Stored]) -> None:
+        removed = {file.path for file in stored if file.before is None}
+        available = _type_names(self._notes_root)
+        for file in change.files:
+            needed = file.needs_type
+            if needed is None:
+                continue
+            if needed not in available or f"{TYPES_DIRECTORY}/{needed}{TEMPLATE_SUFFIX}" in removed:
+                raise UndoRefusedError(f"the template of a card to restore is gone: {file.path}")
+
     def _remaining_notes(self, stored: Sequence[_Stored]) -> dict[str, bytes]:
         """Give the bytes every note would have once the change is undone."""
         try:
@@ -273,17 +289,27 @@ class NoteStore:
         _replace(folder / _MANIFEST, change.model_dump_json(indent=2).encode())
 
 
-def _new_change(writes: Sequence[PlannedWrite]) -> Change:
+def _new_change(notes_root: Path, writes: Sequence[PlannedWrite]) -> Change:
     now = datetime.now(UTC)
-    files = tuple(
-        ChangedFile(
-            path=write.path,
-            action=FileAction.CREATED if write.previous is None else FileAction.UPDATED,
-        )
-        for write in writes
-    )
+    available = _type_names(notes_root)
+    files = tuple(_changed_file(notes_root, write, available) for write in writes)
     identifier = f"{now:%Y%m%dT%H%M%S%f}-{secrets.token_hex(4)}"
     return Change(id=identifier, time=now, undone=False, files=files)
+
+
+def _changed_file(notes_root: Path, write: PlannedWrite, available: set[str]) -> ChangedFile:
+    if write.previous is None:
+        return ChangedFile(path=write.path, action=FileAction.CREATED)
+    previous_type = _type_of(notes_root, write.path, write.previous)
+    return ChangedFile(
+        path=write.path,
+        action=FileAction.UPDATED,
+        needs_type=previous_type if previous_type in available else None,
+    )
+
+
+def _type_names(notes_root: Path) -> set[str]:
+    return {card_type.name for card_type in read_card_types(notes_root).types}
 
 
 def _type_of(notes_root: Path, path: str, data: bytes) -> str | None:

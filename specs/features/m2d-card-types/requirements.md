@@ -66,7 +66,8 @@ is one call that writes a list of operations. "Fields" are `category`, `type`, `
   it created, keeping a copy in the history; also for a change interrupted halfway. Undoing it
   again changes nothing. It is refused, touching nothing, with `UnknownChangeError` for an unknown
   id, and with `UndoRefusedError` when a file differs both from what the change left and from what
-  it found, or when it would remove a template or image that a remaining note uses.
+  it found, when it would remove a template or image that a remaining note uses, or restore a
+  card whose type had a template at the time of the change and has none now.
 
 ## Safety
 

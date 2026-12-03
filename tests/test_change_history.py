@@ -236,6 +236,29 @@ def test_undo_removes_what_only_its_own_files_use(notes: Path, store: NoteStore)
     assert snapshot(notes) == before
 
 
+def test_undo_does_not_restore_a_card_without_its_template(notes: Path, store: NoteStore) -> None:
+    template = store.apply([CreateTemplate(card_type=TALK)])
+    store.apply([CreateCard(card=card("a", "## Claim\nx", "talk"))])
+    retyped = store.apply([UpdateCard(card=card("a"))])
+    store.undo(template.id)
+    before = snapshot(notes)
+
+    with pytest.raises(UndoRefusedError):
+        store.undo(retyped.id)
+
+    assert snapshot(notes) == before
+
+
+def test_undo_restores_a_type_that_never_had_a_template(notes: Path, store: NoteStore) -> None:
+    write_note(notes, "a.md", "---\ntype: unheard-of\n---\nBody.")
+    before = snapshot(notes)
+    change = store.apply([UpdateCard(card=card("a"))])
+
+    store.undo(change.id)
+
+    assert snapshot(notes) == before
+
+
 def test_writes_stay_inside_their_directories(
     notes: Path, store: NoteStore, history: Path, tmp_path: Path
 ) -> None:
