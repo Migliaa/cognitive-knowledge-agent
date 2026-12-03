@@ -42,6 +42,7 @@ A Personal Knowledge Curator (automated personal RAG) that:
 | Search questions | To Azure AI Foundry, to be embedded; in Claude Code sessions, also to Anthropic | Never |
 | Embeddings and the Qdrant index | Embeddings are computed on Azure; the index stays local | Never |
 | Evaluation cases | To Azure AI Foundry Evaluations | Yes, synthetic only |
+| Video ids of captured YouTube links | To YouTube, to fetch the subtitles | Never |
 | Credentials | Only to the service that issued them | Never |
 
 Note content is therefore private from the repository but not local-only: all text that is curated

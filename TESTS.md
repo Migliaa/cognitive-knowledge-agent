@@ -80,7 +80,7 @@ sites are right.
 - `test_short_visit_does_not_restart_interval` — a discarded return does not extend the ten minutes *(edge)*
 - `test_session_ends_at_last_kept_visit` — time spent elsewhere does not lengthen a session
 
-### P10 — Inbox ingestion reads only inside `inbox/`, changes nothing and uses no network
+### P10 — Reading the inbox stays inside `inbox/`, changes nothing and uses no network
 
 The inbox and section tests all run with network connections blocked.
 
@@ -282,6 +282,28 @@ All these tests run with network connections blocked.
 - `test_record_errors_do_not_quote_content` — neither file content nor the id passed in *(edge)*
 - `test_record_writes_no_logs` — marks, resets and errors log nothing
 
+### P25 — A capture is read back from the inbox with its link, minute, title and type hint
+
+The capture tests run with network connections blocked and YouTube replaced by fixed answers.
+
+- `test_capture_is_read_back` — with and without the optional values; a second capture replaces nothing *(edge)*
+- `test_images_are_stored_by_content` — named by their bytes, a repeated one stored once
+- `test_bad_link_or_minute_is_refused` — nothing is written *(edge)*
+- `test_bad_image_is_refused` — missing, not an image or too large, and nothing is written *(edge)*
+- `test_missing_video_is_refused` — a video that does not exist writes nothing *(edge)*
+- `test_command_output_and_exit_codes` — a failed write leaves no file of the capture *(edge)*
+- `test_linked_image_is_not_reused` — a link in place of a stored image stops the capture *(edge)*
+
+### P26 — A capture without a transcript is still saved and says why
+
+- `test_missing_transcript_still_saves` — no subtitles, refused or failed request *(edge)*
+- `test_minutes_without_transcript_stay_apart` — two moments of one video stay two texts *(edge)*
+
+### P27 — The same text captured with different images is one text holding all of them
+
+- `test_same_text_joins_images` — the lists of identical files in path order, without repeats
+- `test_invalid_image_entries_are_ignored` — only existing images under `figures/` are listed *(edge)*
+
 ## Other checks
 
 Hook registration: `test_hooks_run_in_a_worktree_without_its_own_venv`,
@@ -305,6 +327,8 @@ Building sessions: `test_sessions_are_per_page_by_default`, `test_grouped_sites`
 Invalid parameters: `test_rejects_negative_margin`, `test_rejects_negative_tolerance`,
 `test_rejects_negative_thresholds`.
 
+Capturing: `test_link_forms_and_minutes`, `test_body_layout`, `test_transcript_choice`.
+
 Reading notes: `test_notes_are_split_into_sections`, `test_notes_reject_small_limit`.
 
 Calling Azure: `test_batches_of_64`.
@@ -318,6 +342,7 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 
 ## Not covered
 
+- The real YouTube subtitles library against YouTube: checked by hand by the author.
 - A real ActivityWatch server and the quality of site assignment: checked by hand on the author's
   machine (step 5 of the `m1-activitywatch-client` plan), with results kept on that machine.
 - Network blocking is enforced only in the client, inbox, cleaning, section, notes index and record

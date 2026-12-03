@@ -6,12 +6,14 @@ A dependency not listed here needs an update to this file in the PR that adds it
 
 - Python 3.12+
 - `httpx` for HTTP, `pydantic` v2 for data models and validation
-- `pytest`, `ruff`, `mypy` (strict)
+- `pytest`, `ruff`, `mypy` (strict), with `types-requests` for its types
 
 ## Sources
 
 - ActivityWatch local REST API, `http://localhost:5600/api/0/`
 - Local files in `inbox/` at the repository root, ignored by Git
+- YouTube subtitles through `youtube-transcript-api`, only for the `capture` command, with
+  `requests`, which the library uses, to set a timeout and recognise connection errors
 
 New producers of content, such as a capture agent, write files to `inbox/` instead of adding a
 source, so processing and the agent do not change.

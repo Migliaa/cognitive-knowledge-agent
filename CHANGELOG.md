@@ -6,6 +6,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- `capture` command that saves a moment of a YouTube video into `inbox/`: link with minute, transcript from public subtitles, screenshots and note; only the video id reaches YouTube. Inbox texts carry the optional `type` and `images` header keys.
 - Client for the local ActivityWatch API that reads window and browser events for a time range, accepting only addresses of this machine and counting invalid events.
 - Assignment of a site to browser window events from the web watcher's titles and times, leaving ambiguous events without one.
 - Aggregation of events into work sessions with per-page times, optional grouping by site and a report of the discarded time.
