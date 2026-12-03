@@ -11,6 +11,7 @@ from cognitive_agent.processing.index import (
     SearchHit,
     SyncReport,
 )
+from cognitive_agent.processing.models import Category
 from cognitive_agent.processing.notes import NotesNotFoundError
 
 _INDEX_DIRECTORY = Path("qdrant_data")
@@ -28,7 +29,13 @@ def main(
     try:
         index = NotesIndex(_INDEX_DIRECTORY, make_embedder())
         if arguments.command == "search":
-            print(_format_hits(index.search(arguments.question, arguments.limit)))
+            hits = index.search(
+                arguments.question,
+                arguments.limit,
+                category=arguments.category,
+                type=arguments.type,
+            )
+            print(_format_hits(hits))
         elif arguments.command == "rebuild":
             print(_format_report(index.rebuild()))
         else:
@@ -54,6 +61,8 @@ def _parser() -> argparse.ArgumentParser:
     search = commands.add_parser("search", help="find the note sections closest to a question")
     search.add_argument("question")
     search.add_argument("--limit", type=int, default=5)
+    search.add_argument("--category", choices=[category.value for category in Category])
+    search.add_argument("--type", help="only cards of this type")
     return parser
 
 
@@ -75,7 +84,19 @@ def _format_hits(hits: list[SearchHit]) -> str:
 def _format_hit(rank: int, hit: SearchHit) -> str:
     title = " > ".join((hit.title, *hit.heading_path))
     text = "\n".join(f"   {line}" for line in hit.text.splitlines())
-    return f"{rank}. {hit.path}  score {hit.score:.3f}\n   {title}\n{text}"
+    fields = "".join(f"\n   {line}" for line in _format_fields(hit))
+    return f"{rank}. {hit.path}  score {hit.score:.3f}\n   {title}{fields}\n{text}"
+
+
+def _format_fields(hit: SearchHit) -> list[str]:
+    fields = {
+        "category": hit.category.value,
+        "type": hit.type,
+        "takeaway": hit.takeaway,
+        "valid_for": hit.valid_for,
+        "links": ", ".join(hit.links),
+    }
+    return [f"{name}: {value}" for name, value in fields.items() if value]
 
 
 if __name__ == "__main__":

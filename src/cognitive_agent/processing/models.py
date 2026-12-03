@@ -1,7 +1,15 @@
+from enum import StrEnum
+
 from pydantic import Field
 
 from cognitive_agent.ingestion.inbox import SkippedFile
 from cognitive_agent.ingestion.models import FrozenModel, UtcDatetime
+
+
+class Category(StrEnum):
+    KNOWN = "known"
+    STUDY = "study"
+    REFERENCE = "reference"
 
 
 class Section(FrozenModel):
@@ -21,6 +29,7 @@ class InboxText(FrozenModel):
     sections: tuple[Section, ...]
     type_hint: str | None = Field(default=None, repr=False)
     images: tuple[str, ...] = Field(default=(), repr=False)
+    category: Category | None = None
 
 
 class InboxResult(FrozenModel):

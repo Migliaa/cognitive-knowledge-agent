@@ -2,7 +2,6 @@ import contextlib
 import hashlib
 import logging
 import os
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,6 +10,7 @@ import pytest
 from cognitive_agent.ingestion.inbox import InboxNotFoundError, SkipReason
 from cognitive_agent.processing.models import InboxResult, InboxText
 from cognitive_agent.processing.texts import prepare_inbox
+from notes_support import make_directory_link
 
 pytestmark = pytest.mark.usefixtures("refuse_network")
 
@@ -44,15 +44,6 @@ def read_files(result: InboxResult) -> list[str]:
 def only_text(result: InboxResult) -> InboxText:
     assert len(result.texts) == 1, reasons(result)
     return result.texts[0]
-
-
-def make_directory_link(link: Path, target: Path) -> None:
-    if sys.platform == "win32":
-        import _winapi
-
-        _winapi.CreateJunction(str(target), str(link))
-    else:
-        link.symlink_to(target, target_is_directory=True)
 
 
 def test_selects_supported_files(inbox: Path) -> None:
@@ -446,3 +437,32 @@ def test_no_logs_are_written(inbox: Path, caplog: pytest.LogCaptureFixture) -> N
 
     assert [record for record in caplog.records if record.name.startswith("cognitive_agent")] == []
     assert MARKER not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        ("category: known", "known"),
+        ("category: study", "study"),
+        ('category: "reference"', "reference"),
+        ("category:", None),
+        ("category: unheard-of", None),
+        ("category:\n- study", None),
+        ("category: study\n  and more", None),
+        ("category: other\ncategory: known\ncategory: study", "known"),
+        ("tags: study", None),
+    ],
+)
+def test_inbox_category_is_read_leniently(inbox: Path, written: str, expected: str | None) -> None:
+    write(inbox, "a.md", f"---\n{written}\n---\nBody.")
+
+    result = prepare_inbox(inbox)
+
+    assert result.skipped == ()
+    assert only_text(result).category == expected
+
+    write(inbox, "0.md", "---\ncategory: nothing\n---\nShared.")
+    write(inbox, "1.md", "---\ncategory: study\n---\nShared.")
+    write(inbox, "2.md", "---\ncategory: known\n---\nShared.")
+    shared = next(text for text in prepare_inbox(inbox).texts if text.body == "Shared.")
+    assert shared.category == "study"

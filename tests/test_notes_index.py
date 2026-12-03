@@ -87,6 +87,11 @@ def test_point_payload(notes: Path, directory: Path) -> None:
         "heading_path": ["Chapter"],
         "text": "# Chapter\n\nBody of the note.",
         "model": "payload-model",
+        "category": "reference",
+        "type": None,
+        "takeaway": None,
+        "valid_for": None,
+        "links": [],
     }
     assert embedder.embedded_texts == ["Given title\nChapter\n\n# Chapter\n\nBody of the note."]
     assert record.id == point_id("payload-model", "topics/a.md", embedder.embedded_texts[0])
@@ -434,3 +439,109 @@ def test_index_writes_no_logs(
         index.rebuild(notes)
 
     assert caplog.records == []
+
+
+FIELDS = "---\ntitle: T\ncategory: study\ntype: concept\ntakeaway: Idea\nvalid_for: v1\n---\n"
+FIELD_KEYS = ["category", "type", "takeaway", "valid_for", "links"]
+
+
+@pytest.mark.parametrize(
+    ("header", "body", "expected"),
+    [
+        ("takeaway: Idea\n", "Plain.", "T\nIdea\n\nPlain."),
+        ("takeaway: Idea\n", "# H\n\nText.", "T\nH\nIdea\n\n# H\n\nText."),
+        ("", "Plain.", "T\n\nPlain."),
+    ],
+)
+def test_takeaway_is_embedded(
+    notes: Path, directory: Path, header: str, body: str, expected: str
+) -> None:
+    write_note(notes, "a.md", f"---\ntitle: T\n{header}---\n{body}")
+    embedder = FakeEmbedder()
+
+    NotesIndex(directory, embedder).sync(notes)
+
+    assert embedder.embedded_texts == [expected]
+
+
+def test_hits_carry_card_fields(notes: Path, directory: Path) -> None:
+    write_note(notes, "a.md", FIELDS + "See [[other]] and [[more]].")
+    index = NotesIndex(directory, FakeEmbedder())
+    index.sync(notes)
+
+    (hit,) = index.search("question")
+
+    assert (hit.category, hit.type, hit.takeaway) == ("study", "concept", "Idea")
+    assert (hit.valid_for, hit.links) == ("v1", ("other", "more"))
+
+
+def test_field_change_needs_no_embedding(notes: Path, directory: Path) -> None:
+    write_note(notes, "a.md", FIELDS + "Body.")
+    embedder = FakeEmbedder()
+    index = NotesIndex(directory, embedder)
+    index.sync(notes)
+    changed = FIELDS.replace("study", "known").replace("concept", "tool").replace("v1", "v2")
+    write_note(notes, "a.md", changed + "Body.")
+    embedder.batches.clear()
+
+    report = index.sync(notes)
+
+    assert (report.added, report.unchanged, embedder.calls) == (0, 1, 0)
+    (hit,) = index.search("question")
+    assert (hit.category, hit.type, hit.valid_for) == ("known", "tool", "v2")
+
+
+def test_m2b_index_is_brought_up_to_date(notes: Path, directory: Path) -> None:
+    write_note(notes, "a.md", "---\ncategory: study\ntype: concept\n---\nSee [[other]].")
+    embedder = FakeEmbedder()
+    index = NotesIndex(directory, embedder)
+    index.sync(notes)
+    identifiers = list(stored_ids(directory))
+    client = QdrantClient(path=str(directory))
+    try:
+        client.delete_payload(COLLECTION, keys=FIELD_KEYS, points=identifiers)
+    finally:
+        client.close()
+
+    (old,) = index.search("question")
+
+    assert (old.category, old.type, old.takeaway) == ("reference", None, None)
+    assert (old.valid_for, old.links) == (None, ())
+    assert index.search("question", category="reference") == []
+    embedder.batches.clear()
+    index.sync(notes)
+    assert embedder.calls == 0
+    (synced,) = index.search("question", category="study", type="concept")
+    assert synced.links == ("other",)
+
+
+def test_search_filters_by_category_and_type(notes: Path, directory: Path) -> None:
+    for category in ("known", "study"):
+        for card_type in ("concept", "tool"):
+            header = f"---\ncategory: {category}\ntype: {card_type}\n---\n"
+            write_note(notes, f"{category}-{card_type}.md", header + f"{category} {card_type}")
+    index = NotesIndex(directory, FakeEmbedder())
+    index.sync(notes)
+
+    def found(category: str | None = None, card_type: str | None = None) -> set[str]:
+        hits = index.search("question", 10, category=category, type=card_type)
+        return {hit.path.removesuffix(".md") for hit in hits}
+
+    assert found("study") == {"study-concept", "study-tool"}
+    assert found(card_type="tool") == {"known-tool", "study-tool"}
+    assert found("known", "concept") == {"known-concept"}
+    assert found(card_type="unheard-of") == set()
+    assert len(found()) == 4
+
+
+def test_unknown_category_is_refused(notes: Path, directory: Path) -> None:
+    write_note(notes, "a.md", "Body.")
+    embedder = FakeEmbedder()
+    index = NotesIndex(directory, embedder)
+    index.sync(notes)
+    embedder.batches.clear()
+
+    with pytest.raises(ValueError, match="category"):
+        index.search("question", category="unknown")
+
+    assert embedder.calls == 0

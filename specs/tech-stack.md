@@ -23,7 +23,11 @@ source, so processing and the agent do not change.
 - Curated notes: local Markdown files in `notes/` (source of truth)
 - Vector database: Qdrant in local on-disk mode through `qdrant-client`, stored in `qdrant_data/`,
   with a later path to Docker or Qdrant Cloud. Moving to Qdrant Cloud would change the data boundaries in `mission.md`.
+- Card types: built-in templates in `processing/builtin_types/`, local ones in `notes/.types/`;
+  images in `notes/figures/`
 - Record of processed texts and duplicate marks: two JSON files of text ids in `local/record/`
+- History of note changes: one folder per change in `local/changes/`, with a JSON manifest and the
+  bytes of each file before and after, never pruned
 - `inbox/`, `notes/`, `qdrant_data/` and `local/` sit at the repository root and are ignored by Git;
   `tests/test_private_data_ignored.py` enforces it.
 

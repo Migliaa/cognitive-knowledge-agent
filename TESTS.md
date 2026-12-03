@@ -192,7 +192,7 @@ All these tests use throwaway repositories.
 - `test_worktree_check_is_silent_in_main_checkout` — only linked worktrees are checked
 - `test_worktree_check_is_silent_outside_a_repository` — no repository, no output *(edge)*
 
-### P18 — Notes are read from `notes/` only and left unchanged, and nothing shows note text, a question or the key
+### P18 — Reading notes stays in `notes/` and leaves them unchanged, and nothing shows note text, a question or the key
 
 Azure is reached only over `https`, without proxies or redirects. All these tests run with network
 connections blocked, and Azure is replaced by fixed replies.
@@ -216,7 +216,7 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_protocol_and_decoding_errors_are_not_retried` — a broken exchange or an undecodable reply stops at once *(edge)*
 - `test_other_errors_are_not_retried` — 400, 401, 404, a reply of the wrong shape or with too few vectors *(edge)*
 
-### P20 — The index holds exactly the sections of the notes, and `sync` embeds only what is missing
+### P20 — The index holds exactly the sections of the notes, `sync` embeds only what is missing, and a change of card fields other than `takeaway` costs no call
 
 - `test_point_ids_depend_on_model_path_and_text` — any change of the three gives another id *(edge)*
 - `test_ids_are_stable_across_runs` — a fixed input gives a fixed id
@@ -234,8 +234,11 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_size_mismatch_stops_sync` — vectors of another size change nothing and ask for a rebuild *(edge)*
 - `test_rebuild_matches_notes` — after stale points and a wrong vector size, only current sections remain *(edge)*
 - `test_rebuild_without_index_directory` — works before any index exists *(edge)*
+- `test_takeaway_is_embedded` — with and without a heading path and a takeaway
+- `test_field_change_needs_no_embedding` — a new category, type or validity reaches search with no call *(edge)*
+- `test_m2b_index_is_brought_up_to_date` — an older index is searched, then filled with no call *(edge)*
 
-### P21 — Search returns the closest sections first, with what is needed to find the passage
+### P21 — Search returns the closest sections first, with what is needed to find the passage, and a filter returns only sections that match it
 
 - `test_search_orders_by_similarity` — constructed vectors, scores in falling order
 - `test_search_limit_and_fields` — the cap and every field
@@ -243,6 +246,10 @@ connections blocked, and Azure is replaced by fixed replies.
 - `test_search_with_another_vector_size_asks_for_rebuild` — a question embedded by another model is refused *(edge)*
 - `test_search_before_sync_after_a_model_change_asks_for_sync` — vectors of another model are never compared *(edge)*
 - `test_search_empty_index` — no index, or an empty one, gives nothing *(edge)*
+- `test_hits_carry_card_fields` — each hit has the four fields and the links
+- `test_search_filters_by_category_and_type` — each filter, both, and an unknown type
+- `test_unknown_category_is_refused` — no call is spent on it *(edge)*
+- `test_search_command_filters_and_shows_fields` — the same from the command line
 
 ### P22 — The command line ends with 0, 1 for a failure with one line of message, or 2 for wrong use
 
@@ -304,6 +311,57 @@ The capture tests run with network connections blocked and YouTube replaced by f
 - `test_same_text_joins_images` — the lists of identical files in path order, without repeats
 - `test_invalid_image_entries_are_ignored` — only existing images under `figures/` are listed *(edge)*
 
+### P28 — Card fields and links are read from a note as written, and a bad field skips the note; in the inbox a bad `category` only counts as absent
+
+- `test_note_fields_are_read` — the four values, with or without quotes
+- `test_absent_note_fields_have_defaults` — `reference` and nothing else
+- `test_invalid_note_fields_skip_the_note` — unknown, empty, repeated or spread over lines *(edge)*
+- `test_links_are_read_from_the_body` — nothing from code, missing targets kept *(edge)*
+- `test_inbox_category_is_read_leniently` — bad values are ignored, the first good file wins *(edge)*
+
+### P29 — A note may only use a built-in type or one with a valid local template, and a bad template is reported
+
+- `test_builtin_types_have_their_sections` — the nine types and their sections
+- `test_local_template_adds_a_type` — also with a BOM and Windows line endings
+- `test_invalid_local_template_is_reported` — built-in name, bad name or bad content *(edge)*
+- `test_templates_and_figures_are_not_notes` — neither indexed nor reported *(edge)*
+
+### P30 — A written card, template or image is read back as given, and one that breaks the rules is refused
+
+All the writing and history tests run with network connections blocked.
+
+- `test_written_card_is_read_back` — quotes, blanks and look-alike headers survive *(edge)*
+- `test_update_keeps_other_header_keys` — the note stays in its folder
+- `test_invalid_cards_are_refused` — bad names, values and bodies write nothing *(edge)*
+- `test_names_must_identify_one_note` — a taken, missing, repeated or unreadable name *(edge)*
+- `test_card_sections_follow_the_template` — some sections, in order, with deeper headings
+- `test_card_sections_outside_the_template_are_refused` — a note written by hand is still read *(edge)*
+- `test_note_type_takes_any_body` — a type without sections
+- `test_written_template_gives_a_type` — the new type is available
+- `test_image_is_stored_by_hash` — a repeated image changes nothing, up to 10 MB *(edge)*
+- `test_invalid_templates_and_images_are_refused` — taken names, other formats, too large *(edge)*
+
+### P31 — A change is written whole or not at all, and every change is listed
+
+- `test_change_is_all_or_nothing` — a bad operation, a double write or a failed write *(edge)*
+- `test_operations_of_a_change_see_each_other` — a card of a type created with it
+- `test_changes_are_listed` — oldest first, with files and whether undone
+
+### P32 — Undoing a change restores the previous bytes, also after an interruption, and never overwrites a later edit or removes something still in use
+
+- `test_undo_restores_previous_files` — BOM and Windows line endings come back; a copy is kept
+- `test_undo_of_interrupted_change` — killed before, between and after the writes *(edge)*
+- `test_refused_undo_touches_nothing` — unknown id, later edits, template or image in use *(edge)*
+- `test_undo_removes_what_only_its_own_files_use` — use by the undone card does not count *(edge)*
+
+### P33 — Writing stays inside `notes/` and the history, uses no network, and no error shows note content
+
+- `test_writes_stay_inside_their_directories` — also with an altered history entry *(edge)*
+- `test_links_are_not_written_through` — junctions in the notes and in the history *(edge)*
+- `test_links_are_not_undone_through` — a link that appeared after the change *(edge)*
+- `test_damaged_history_is_reported` — the entry is named and the notes stay *(edge)*
+- `test_write_errors_do_not_quote_content` — no error, printed object or log *(edge)*
+
 ## Other checks
 
 Hook registration: `test_hooks_run_in_a_worktree_without_its_own_venv`,
@@ -345,8 +403,9 @@ Repository: `test_private_data_is_ignored`, `test_same_named_source_directory_is
 - The real YouTube subtitles library against YouTube: checked by hand by the author.
 - A real ActivityWatch server and the quality of site assignment: checked by hand on the author's
   machine (step 5 of the `m1-activitywatch-client` plan), with results kept on that machine.
-- Network blocking is enforced only in the client, inbox, cleaning, section, notes index and record
-  tests.
+- Network blocking is enforced only in the client, inbox, cleaning, section, notes index, record, card
+  and history tests.
+- Two processes writing notes at once, and a file edited while a change is being written.
 - Two processes writing the record at once can lose a mark.
 - The real `inbox/`: only the counts are compared by hand (step 6 of the `m2a-inbox-ingestion` plan).
 - A real Azure deployment and the quality of matches on real notes: checked by hand on the author's

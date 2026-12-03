@@ -10,6 +10,7 @@ from typing import NamedTuple
 from pydantic import Field
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
+    Condition,
     Distance,
     FieldCondition,
     Filter,
@@ -24,7 +25,7 @@ from qdrant_client.models import (
 from cognitive_agent.ingestion.inbox import SkippedFile
 from cognitive_agent.ingestion.models import FrozenModel, UtcDatetime
 from cognitive_agent.processing.embedding import MAX_BATCH, Embedder
-from cognitive_agent.processing.models import Section
+from cognitive_agent.processing.models import Category, Section
 from cognitive_agent.processing.notes import Note, NotesResult, read_notes
 
 COLLECTION = "notes"
@@ -43,6 +44,11 @@ class SearchHit(FrozenModel):
     heading_path: tuple[str, ...] = Field(repr=False)
     text: str = Field(repr=False)
     score: float
+    category: Category = Category.REFERENCE
+    type: str | None = Field(default=None, repr=False)
+    takeaway: str | None = Field(default=None, repr=False)
+    valid_for: str | None = Field(default=None, repr=False)
+    links: tuple[str, ...] = Field(default=(), repr=False)
 
 
 class SyncReport(FrozenModel):
@@ -73,7 +79,7 @@ def point_id(model: str, path: str, text: str) -> str:
 
 def embedded_text(note: Note, section: Section) -> str:
     heading = _HEADING_SEPARATOR.join(section.heading_path)
-    head = f"{note.title}\n{heading}" if heading else note.title
+    head = "\n".join(part for part in (note.title, heading, note.takeaway) if part)
     return f"{head}\n\n{section.text}"
 
 
@@ -94,7 +100,15 @@ class NotesIndex:
                 client.delete_collection(COLLECTION)
         return self._sync(result)
 
-    def search(self, query: str, limit: int = 5) -> list[SearchHit]:
+    def search(
+        self,
+        query: str,
+        limit: int = 5,
+        category: str | None = None,
+        type: str | None = None,
+    ) -> list[SearchHit]:
+        if category is not None and category not in Category:
+            raise ValueError(f"category must be one of: {', '.join(Category)}")
         if not query.strip():
             raise ValueError("the question must not be blank")
         if limit < 1:
@@ -109,7 +123,13 @@ class NotesIndex:
             (vector,) = self._embedder.embed([query])
             if len(vector) != _collection_size(client):
                 raise IndexMismatchError(_MISMATCH)
-            found = client.query_points(COLLECTION, query=vector, limit=limit, with_payload=True)
+            found = client.query_points(
+                COLLECTION,
+                query=vector,
+                query_filter=_matching(category=category, type=type),
+                limit=limit,
+                with_payload=True,
+            )
         return [_hit(point) for point in found.points]
 
     def _sync(self, result: NotesResult) -> SyncReport:
@@ -197,7 +217,21 @@ def _payload(entry: _Entry, model: str) -> dict[str, object]:
         "heading_path": list(entry.section.heading_path),
         "text": entry.section.text,
         "model": model,
+        "category": entry.note.category.value,
+        "type": entry.note.type,
+        "takeaway": entry.note.takeaway,
+        "valid_for": entry.note.valid_for,
+        "links": list(entry.note.links),
     }
+
+
+def _matching(**wanted: str | None) -> Filter | None:
+    conditions: list[Condition] = [
+        FieldCondition(key=key, match=MatchValue(value=value))
+        for key, value in wanted.items()
+        if value is not None
+    ]
+    return Filter(must=conditions) if conditions else None
 
 
 def _hit(point: ScoredPoint) -> SearchHit:
